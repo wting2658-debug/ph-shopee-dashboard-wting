@@ -55,6 +55,30 @@ class AffiliateDataTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'scope'):
             self.build([product])
 
+    def test_shop_row_fx_works_without_monthly_rate(self):
+        self.rates = [['Year', 'Month', '汇率']]
+        shop = self.shop.copy()
+        shop[4] = '10'
+        data = self.build(shops=[shop])
+        self.assertEqual(data['shop']['2026-01-01'], [10., 1., 3., 1.])
+        self.assertEqual(data['audit']['shop_reconciliation_differences'], [])
+
+    def test_shop_row_fx_takes_priority_and_reconciliation_uses_same_fx(self):
+        self.rates[1][2] = '20'
+        shop = self.shop.copy()
+        shop[4] = '10'
+        data = self.build(shops=[shop])
+        self.assertEqual(data['shop']['2026-01-01'][:2], [10., 1.])
+        self.assertEqual(data['audit']['shop_reconciliation_differences'], [])
+
+    def test_shop_missing_or_invalid_fx_is_rejected(self):
+        self.rates = [['Year', 'Month', '汇率']]
+        for fx in ('', '0', '-1', 'NaN', '#N/A'):
+            shop = self.shop.copy()
+            shop[4] = fx
+            with self.subTest(fx=fx), self.assertRaises(ValueError):
+                self.build(shops=[shop])
+
     def test_injection_is_idempotent_and_preserves_original_data(self):
         base = subprocess.check_output(['git','show','HEAD:index.html'], cwd=ROOT).decode('utf8')
         first = inject_affiliate_page(base)

@@ -128,26 +128,27 @@ def build_data(product_rows, shop_rows, rate_rows, gmv_rows):
     for (d, _, pid, channel, _), (sales, cost, units, orders, fx) in sorted(records.items()):
         rows.append([date_index[d], product_index[pid], channel_index[channel], round(sales/fx, 6), round(cost/fx, 6), units, orders])
 
-    shop = {}
+    shop, shop_rates = {}, {}
     for row in shop_rows[1:]:
         if len(row) < 24 or not row[10].strip():
             continue
         r = row[10:24]; d = day(r[0])
         if r[1] != 'PH' or r[3] != '612831390' or r[4] != 'Confirmed Orders':
             raise ValueError(f'Unexpected shop scope at {d}')
-        fx = rates.get(d[:7])
+        fx = number(row[4]) if row[4].strip() else rates.get(d[:7])
         if not fx or fx <= 0:
             raise ValueError(f'Missing shop FX at {d}')
         value = [round(number(r[6])/fx, 6), round(number(r[10])/fx, 6), number(r[7]), number(r[8])]
         if d in shop and shop[d] != value:
             raise ValueError(f'Conflicting shop day: {d}')
         shop[d] = value
+        shop_rates[d] = fx
 
     reconciliations = []
     for d, values in shop.items():
         if d not in daily_local:
             continue
-        local = daily_local[d]; fx = rates[d[:7]]
+        local = daily_local[d]; fx = shop_rates[d]
         diff = [values[0]*fx-local[0], values[1]*fx-local[1], values[2]-local[2]]
         if max(abs(diff[0]), abs(diff[1])) > 1 or abs(diff[2]) > .01:
             reconciliations.append({'date': d, 'sales_php_diff': round(diff[0], 4), 'commission_php_diff': round(diff[1], 4), 'units_diff': diff[2]})
