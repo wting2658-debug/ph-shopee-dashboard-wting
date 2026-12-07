@@ -180,7 +180,16 @@ export async function onRequestGet(context) {
       return json({ ok: true, ...job, status: refreshStatus(run) });
     }
     if (run.conclusion !== "success") {
-      return json({ ok: false, ...job, status: "error", error: `数据刷新失败：${run.conclusion || "unknown"}` });
+      let failedStep = "";
+      try {
+        const response = await githubRequest(credential.token, `/repos/${OWNER}/${REPOSITORY}/actions/runs/${run.id}/jobs?per_page=100`);
+        const jobs = (await response.json()).jobs || [];
+        failedStep = jobs.flatMap((item) => item.steps || []).find((step) => step.conclusion === "failure")?.name || "";
+      } catch {
+        failedStep = "";
+      }
+      return json({ ok: false, ...job, status: "error", failed_step: failedStep,
+        error: `数据刷新失败：${failedStep || run.conclusion || "unknown"}；详情：${run.html_url}` });
     }
 
     // A completed data build is not yet a published dashboard. The deployment

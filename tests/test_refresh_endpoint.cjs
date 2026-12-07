@@ -25,6 +25,7 @@ function harness(handler) {
 function refreshHandler(runs = [], deployments = [], options = {}) {
   return (url, request) => {
     if (url.includes('/dispatches')) return new Response(null, { status: 204 });
+    if (url.includes('/actions/runs/101/jobs')) return { jobs: options.jobs || [] };
     if (url.includes('/actions/runs/101')) return options.refresh || refresh;
     if (url.includes('/workflows/refresh-dashboard.yml/runs')) return { workflow_runs: runs };
     if (url.includes('/workflows/deploy-dashboard.yml/runs')) return { workflow_runs: deployments };
@@ -88,7 +89,25 @@ async function main() {
   await check('failed build reports failure without calling deployment APIs', async () => {
     const h = harness(refreshHandler([], [], { refresh: { ...refresh, conclusion: 'failure' } }));
     const data = await (await h.onRequestGet(h.context(`?job_id=${now}&run_id=101`))).json();
-    assert.equal(data.status, 'error'); assert.match(data.error, /数据刷新失败/); assert.equal(h.calls.length, 1);
+    assert.equal(data.status, 'error'); assert.match(data.error, /数据刷新失败/); assert.equal(h.calls.length, 2);
+    assert.ok(h.calls.every(call => !call.url.includes('deploy-dashboard')));
+  });
+  await check('failed build identifies the failed processing step and run details', async () => {
+    const h = harness(refreshHandler([], [], { refresh: { ...refresh, conclusion: 'failure' },
+      jobs: [{ steps: [{ name: 'Download latest Google Sheet data', conclusion: 'success' },
+        { name: 'Process subsidy data', conclusion: 'failure' }] }] }));
+    const data = await (await h.onRequestGet(h.context(`?job_id=${now}&run_id=101`))).json();
+    assert.equal(data.failed_step, 'Process subsidy data');
+    assert.match(data.error, /Process subsidy data/);
+    assert.ok(data.error.includes(refresh.html_url));
+  });
+  await check('job details failure preserves the original refresh failure', async () => {
+    const base = refreshHandler([], [], { refresh: { ...refresh, conclusion: 'failure' } });
+    const h = harness((url, request) => url.includes('/jobs?')
+      ? new Response('Unavailable', { status: 503 }) : base(url, request));
+    const data = await (await h.onRequestGet(h.context(`?job_id=${now}&run_id=101`))).json();
+    assert.equal(data.status, 'error');
+    assert.match(data.error, /数据刷新失败：failure/);
   });
   await check('successful build does not complete before deployment exists', async () => {
     const h = harness(refreshHandler([], []));

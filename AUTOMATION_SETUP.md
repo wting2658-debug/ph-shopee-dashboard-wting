@@ -25,3 +25,9 @@ Token 仅保存在 Cloudflare 服务端，不会进入浏览器或 HTML。
 ## 手动备用入口
 
 也可以进入 GitHub 仓库的 `Actions` → `Refresh dashboard data` → `Run workflow` 手动运行。
+
+## 刷新异常处理
+
+补贴日表和月表的未来占位行如果包含 `#N/A`、`#REF!` 等公式错误，对应指标保留为 `null`，并记录到 `subsidy_data.json` 的 `audit.future_formula_errors` 和构建日志。不会将缺数当成 0，也不影响已有日期的累计与同期比较。当前及历史日期的异常、未知数字格式和重复记录仍会终止构建，避免发布错误金额。
+
+刷新失败时，接口返回具体失败步骤及对应 Actions 运行链接；即使步骤查询暂时失败，也保留原刷新失败状态。只有数据构建和对应的 Cloudflare 发布都成功，才返回刷新完成。

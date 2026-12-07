@@ -45,6 +45,7 @@ SALES_FIELDS = {
 }
 RATE_FIELDS = {"achievement", "mom", "share", "shelf_share", "tt_rate", "sp_rate"}
 NUMBER_PATTERN = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+FORMULA_ERRORS = {"#N/A", "#REF!", "#VALUE!", "#DIV/0!", "#NUM!", "#NAME?", "#ERROR!", "#NULL!"}
 
 
 def _number(raw: str, context: str, *, fraction: bool = False) -> int | float | None:
@@ -188,7 +189,9 @@ def _sales_records(path: Path) -> list[dict]:
     return records
 
 
-def _trend_records(path: Path, *, daily: bool) -> list[dict]:
+def _trend_records(path: Path, *, daily: bool, as_of: date | None = None,
+                   warnings: list[dict] | None = None) -> list[dict]:
+    today = as_of or datetime.now(timezone(timedelta(hours=8))).date()
     header, rows = _read_csv(path)
     period_field = "date" if daily else "month"
     required = {
@@ -246,8 +249,15 @@ def _trend_records(path: Path, *, daily: bool) -> list[dict]:
         if not daily:
             metrics["shelf_share"] = ("货架占比",)
         for field in metrics:
-            record[field] = _number(_cell(row, columns[field], context), f"{context} {field}",
-                                    fraction=field in RATE_FIELDS)
+            raw = _cell(row, columns[field], context)
+            future = period > (today.isoformat() if daily else today.strftime("%Y-%m"))
+            if future and raw in FORMULA_ERRORS:
+                record[field] = None
+                if warnings is not None:
+                    warnings.append({"source": path.name, "line": line, "period": period,
+                                     "field": field, "error": raw})
+            else:
+                record[field] = _number(raw, f"{context} {field}", fraction=field in RATE_FIELDS)
         _append_unique(records, seen, (period, *identity), record, context)
     if not records:
         raise ValueError(f"{path}：没有菲律宾/SKINTIFIC 的有效{'日' if daily else '月'}度记录")
@@ -333,8 +343,9 @@ def build_subsidy_data(data_dir: Path) -> dict:
         if not path.is_file():
             raise FileNotFoundError(f"补贴数据源文件缺失：{path}")
     sales = _sales_records(paths["sales"])
-    daily = _trend_records(paths["daily"], daily=True)
-    monthly = _trend_records(paths["monthly"], daily=False)
+    warnings = []
+    daily = _trend_records(paths["daily"], daily=True, warnings=warnings)
+    monthly = _trend_records(paths["monthly"], daily=False, warnings=warnings)
     rollup = _monthly_rollup(daily)
     latest = rollup[-1]
     return {
@@ -353,6 +364,7 @@ def build_subsidy_data(data_dir: Path) -> dict:
             "latest_daily_end_day": int(latest["end"][8:10]),
         },
         "sources": dict(SOURCES),
+        "audit": {"future_formula_errors": warnings},
     }
 
 
@@ -372,6 +384,9 @@ def main() -> None:
     print(f"记录数：sales={len(data['sales'])}，daily={len(data['daily'])}，monthly={len(data['monthly'])}")
     print(f"日覆盖：{data['coverage']['daily_start']} ～ {data['coverage']['daily_end']}")
     print(f"最新销售月：{data['coverage']['latest_sales_month']}；最新趋势月：{data['coverage']['latest_month']}")
+    warnings = data['audit']['future_formula_errors']
+    if warnings:
+        print(f"未来占位公式错误留空：{len(warnings)} 个单元格；首个：{warnings[0]}")
     latest_sales = [row for row in data["sales"] if row["month"] == data["coverage"]["latest_sales_month"]]
     print("最新销售记录：" + _json_literal({"sales": latest_sales}))
     print("最新月度记录：" + _json_literal(data["monthly"][-1]))
