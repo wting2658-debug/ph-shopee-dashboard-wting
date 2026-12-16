@@ -45,6 +45,37 @@
         <div class="np-table-wrap np-daily-wrap"><table class="np-table np-daily-table"><thead id="np-daily-head"></thead><tbody id="np-daily-rows"></tbody></table></div>
         <div class="np-pagination"><span id="np-daily-count"></span><button class="np-button" id="np-prev" type="button">上一页</button><button class="np-button" id="np-next" type="button">下一页</button></div>
       </section>
+      <section class="panel np-section np-compare" id="np-compare" aria-labelledby="np-compare-title">
+        <div class="np-heading">
+          <div><h2 class="panel-title" id="np-compare-title">新品对比</h2><p class="np-muted">按各自的上新日期对齐，两款新品共用一个周期。</p></div>
+          <label class="np-inline">对比周期<select id="np-compare-period"></select></label>
+        </div>
+        <div class="np-compare-products">
+          <div class="np-compare-product np-compare-left"><label>左侧新品<select id="np-compare-left"></select></label><p id="np-compare-left-dates"></p></div>
+          <div class="np-compare-product np-compare-right"><label>右侧新品<select id="np-compare-right"></select></label><p id="np-compare-right-dates"></p></div>
+        </div>
+        <p class="np-muted np-compare-coverage" id="np-compare-coverage" role="status"></p>
+        <div class="np-chart-grid" aria-labelledby="np-compare-trend-title">
+          <div class="np-trend-header">
+            <h3 id="np-compare-trend-title">趋势图</h3>
+            <div id="np-compare-trend-controls" class="np-trend-controls" role="group" aria-label="新品对比趋势指标"></div>
+          </div>
+          <p class="np-muted" id="np-compare-trend-selected"></p>
+          <div class="np-chart np-trend-chart" id="np-compare-trend-wrap" hidden><canvas id="np-compare-trend-chart" role="img" aria-label="左右两款新品同周期每日趋势"></canvas></div>
+          <p class="np-empty" id="np-compare-trend-empty" role="status" hidden></p>
+        </div>
+        <div class="np-detail-tabs np-compare-tabs" role="group" aria-label="对比指标类别">
+          <button type="button" data-np-compare-group="sales" class="active" aria-pressed="true">销售与流量</button>
+          <button type="button" data-np-compare-group="onsite" aria-pressed="false">站内投放</button>
+          <button type="button" data-np-compare-group="meta" aria-pressed="false">站外投放与整体</button>
+          <button type="button" data-np-compare-group="shipment" aria-pressed="false">出货</button>
+        </div>
+        <table class="np-compare-table" aria-label="新品同周期指标对比">
+          <thead><tr><th scope="col">指标</th><th scope="col" id="np-compare-left-name">左侧新品</th><th scope="col" id="np-compare-right-name">右侧新品</th><th scope="col" class="np-compare-difference">差异 <small>左侧 − 右侧</small></th></tr></thead>
+          <tbody id="np-compare-rows"></tbody>
+        </table>
+        <p class="np-muted" id="np-compare-note"></p>
+      </section>
       <section class="panel np-section np-methods"><details><summary>统计口径与数据来源</summary><div id="np-sources"></div><p>曝光、点击取链接汇总行，规格明细不重复累计；点击率 = 点击 ÷ 曝光；成交转化率 = Confirmed Order ÷ Product Clicks。加购展示 Product Visitors (Add to Cart)，每日明细同时提供加购件数。Sales 取源表 Sales-￥；Meta 美元金额按现有看板汇率 6.8 换算。趋势图中的站内 Sales 为站内广告 GMV，站外 Sales 为 Meta 购物转化价值；站内 / 站外费比 = 对应渠道花费 ÷ 链接 Sales；ROI = 对应渠道广告销售额 ÷ 对应花费，按日计算。</p><p>站内数据按 Product ID 精确匹配。Meta 源表没有 Product ID，通过站内产品名与链接名称的唯一映射关联；无法唯一匹配或没有对应投放记录时显示“—”，不分摊其他链接花费。出货源没有 Product ID，按商品日表现中的 SKU 精确关联到 TT、虾皮、Lazada 出货；共用 SKU 会在明细中提示，因此链接间的 SKU 出货量不可直接相加。TT&虾皮gap = TT − 虾皮；总出货 = TT + 虾皮 + Lazada，仅在相应渠道数据完整时计算。</p><p>“—”表示数据未覆盖、源值缺失或分母为 0；“*”表示统计区间内数据不完整，数值为已覆盖日期合计，悬停查看覆盖天数。ROI 仅在分子分母覆盖相同完整区间时计算。无上新日期的链接不纳入新品清单，未来上新链接标记为“待上新”。</p><div id="np-quality"></div></details></section>
     </main>
     <!-- ===== End New Products Page ===== -->

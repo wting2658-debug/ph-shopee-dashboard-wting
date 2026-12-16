@@ -18,6 +18,18 @@ const NP_TREND_METRICS = [
   {key:'metaRoi',label:'站外ROI',kind:'ratio',color:'#667b3a'}
 ];
 const NP_TREND_DEFAULT = ['sales','onSpend','metaSpend'];
+const NP_COMPARE_TREND_METRICS = [
+  ...NP_TREND_METRICS,
+  {key:'units', label:'售出件数', kind:'number', color:'#577da5'},
+  {key:'atc', label:'加购人数', kind:'number', color:'#c27440'},
+  {key:'totalSpend', label:'站内外总花费', kind:'money', color:'#216f79'},
+  {key:'fullRoi', label:'全站ROI', kind:'ratio', color:'#795587'},
+  {key:'ttQty', label:'TT出货件数', kind:'number', color:'#5e7585'},
+  {key:'shopeeQty', label:'虾皮出货件数', kind:'number', color:'#ba5937'},
+  {key:'lazadaQty', label:'Lazada出货件数', kind:'number', color:'#45569c'},
+  {key:'gap', label:'TT&虾皮 gap', kind:'number', color:'#a55280'},
+  {key:'totalQty', label:'总出货', kind:'number', color:'#336b4d'},
+];
 function npTrendValue(row,key) {
   switch (key) {
     case 'ctr': return npRatio(row.clicks,row.impressions);
@@ -26,6 +38,10 @@ function npTrendValue(row,key) {
     case 'metaFee': return npRatio(row.metaSpend,row.sales);
     case 'onRoi': return npRatio(row.onGmv,row.onSpend);
     case 'metaRoi': return npRatio(row.metaGmv,row.metaSpend);
+    case 'totalSpend': return row.onSpend == null || row.metaSpend == null ? null : row.onSpend + row.metaSpend;
+    case 'fullRoi': return npRatio(row.sales,npTrendValue(row,'totalSpend'));
+    case 'gap': return npShipmentTotals(row).gap;
+    case 'totalQty': return npShipmentTotals(row).total;
     default: return row[key]??null;
   }
 }
@@ -73,6 +89,69 @@ function npAggregate(product,start,end) {
 function npMatches(product,filters) {
   const query=(filters.search||'').trim().toLowerCase();
   return (!filters.launchYear || product.launch.slice(0,4)===filters.launchYear) && (!filters.launchMonth || product.launch.slice(5,7)===filters.launchMonth) && (!query || `${product.id} ${product.name}`.toLowerCase().includes(query));
+}
+
+const NP_COMPARE_PERIODS = [
+  {key:'pre', label:'上新前 7 天', offset:-7, days:7},
+  {key:'3d', label:'上新 3 天', offset:0, days:3},
+  {key:'7d', label:'上新一周', offset:0, days:7},
+  {key:'10d', label:'上新 10 天', offset:0, days:10},
+  {key:'15d', label:'上新 15 天', offset:0, days:15},
+  {key:'20d', label:'上新 20 天', offset:0, days:20},
+  {key:'1m', label:'上新 1 个月（30 天）', offset:0, days:30},
+  {key:'2m', label:'上新 2 个月（60 天）', offset:0, days:60},
+  {key:'3m', label:'上新 3 个月（90 天）', offset:0, days:90},
+];
+
+function npShiftDate(date, days) {
+  const shifted = new Date(`${date}T00:00:00Z`);
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return shifted.toISOString().slice(0,10);
+}
+
+function npCompareWindows(products, period, latest) {
+  const starts = products.map(product => npShiftDate(product.launch, period.offset));
+  const availableDays = starts.map(start => {
+    const periodEnd = npShiftDate(start, period.days - 1);
+    return npDates(start, latest < periodEnd ? latest : periodEnd).length;
+  });
+  const days = Math.min(...availableDays);
+  return {
+    days,
+    windows: starts.map(start => ({start, end:npShiftDate(start, days - 1)})),
+  };
+}
+
+function npCompareDerived(rows, fields, calculate) {
+  const covered = rows.filter(row => fields.every(field => row[field] != null));
+  if (!covered.length) return {value:null, count:0};
+  const totals = fields.map(field => covered.reduce((total, row) => total + row[field], 0));
+  return {value:calculate(...totals), count:covered.length};
+}
+
+function npCompareTrendData(products, aggregates, period, metrics) {
+  const labels = aggregates[0]?.rows.map((_, index) => period.offset < 0
+    ? `上新前 ${-period.offset - index} 天` : `第 ${index + 1} 天`) || [];
+  const datasets = metrics.flatMap(metric => products.map((product, index) => {
+    const rows = aggregates[index].rows;
+    const side = index === 0 ? '左' : '右';
+    return {
+      label:`${metric.label} · ${side} ${product.name}`,
+      metricKind:metric.kind,
+      yAxisID:`y_${metric.kind}`,
+      data:rows.map(row => npTrendValue(row,metric.key)),
+      dates:rows.map(row => row.date),
+      borderColor:metric.color,
+      backgroundColor:metric.color,
+      borderWidth:2,
+      pointRadius:labels.length > 60 ? 0 : 2,
+      pointStyle:index === 0 ? 'circle' : 'rectRot',
+      tension:.18,
+      spanGaps:false,
+      borderDash:index === 0 ? [] : [6,4],
+    };
+  }));
+  return {labels,datasets};
 }
 // ===== End new products calculation helpers =====
 
@@ -139,7 +218,140 @@ function npInitialize() {
   const issues=NEW_PRODUCTS_DATA.issues.filter(i=>i.fields.some(f=>f!=='missing_product_total'));
   const mappingIssues=NEW_PRODUCTS_DATA.mappingIssues||[];
   npEl('np-quality').textContent=`${NEW_PRODUCTS_DATA.undatedLinks} 个链接未填写上新日期，未纳入清单。${mappingIssues.length?`另有 ${mappingIssues.length} 个待上新链接日期冲突，暂不纳入清单，待源表日期统一后自动恢复：${mappingIssues.map(i=>`${i.name} / ${i.id}（${i.dates.join('、')}；源表第 ${i.rows.map(r=>r.row).join('、')} 行）`).join('；')}。`:''}${issues.length?`源表有 ${issues.length} 个链接日的重复汇总行存在字段冲突，冲突值显示“—”：${issues.map(i=>`${i.id}（${i.date}）`).join('、')}。`:''}`;
+  npInitializeComparison();
 }
+
+const NP_COMPARE_GROUPS = {
+  sales: [
+    ['Sales（¥）','sales',npMoney], ['订单数','orders',npNum], ['售出件数','units',npNum],
+    ['曝光','impressions',npNum], ['点击','clicks',npNum], ['点击率','ctr',npPercent],
+    ['加购人数','atc',npNum], ['成交转化率','cvr',npPercent],
+  ],
+  onsite: [
+    ['站内 Sales（¥）','onGmv',npMoney], ['站内花费（¥）','onSpend',npMoney],
+    ['站内费比','onFee',npPercent], ['站内 ROI','onRoi',npRoi],
+  ],
+  meta: [
+    ['站外 Sales（¥）','metaGmv',npMoney], ['站外花费（¥）','metaSpend',npMoney],
+    ['站外费比','metaFee',npPercent], ['站外 ROI','metaRoi',npRoi],
+    ['站内外总花费（¥）','totalSpend',npMoney], ['全站 ROI','fullRoi',npRoi],
+  ],
+  shipment: [
+    ['TT 出货件数','ttQty',npNum], ['虾皮出货件数','shopeeQty',npNum],
+    ['Lazada 出货件数','lazadaQty',npNum], ['TT&虾皮 gap','gap',npNum], ['总出货','totalQty',npNum],
+  ],
+};
+
+function npCompareMetric(aggregate, key) {
+  const sum = (...values) => values.reduce((total, value) => total + value, 0);
+  const derived = {
+    onFee: [['onSpend','sales'], npRatio],
+    metaFee: [['metaSpend','sales'], npRatio],
+    totalSpend: [['onSpend','metaSpend'], sum],
+    gap: [['ttQty','shopeeQty'], (tt, shopee) => tt - shopee],
+    totalQty: [['ttQty','shopeeQty','lazadaQty'], sum],
+  }[key];
+  const countKey = {ctr:'impressions', cvr:'clicks'}[key] || key;
+  const {value, count} = derived
+    ? npCompareDerived(aggregate.rows, ...derived)
+    : {value:aggregate[key], count:aggregate.counts[countKey] ?? aggregate.days};
+  return {value, count, days:aggregate.days, partial:value != null && count < aggregate.days};
+}
+
+function npCompareDifference([left,right], format) {
+  if (!Number.isFinite(left.value) || !Number.isFinite(right.value)) return '—';
+  const difference = left.value - right.value;
+  const magnitude = Math.abs(difference);
+  const formatDifference = format === npPercent ? value => `${npNum(value * 100, 2)} 个百分点`
+    : format === npRoi ? value => `${npRoi(value)}×` : format;
+  const display = formatDifference(magnitude);
+  const direction = display === formatDifference(0) ? 0 : Math.sign(difference);
+  const sign = direction > 0 ? '+' : direction < 0 ? '−' : '';
+  const style = direction > 0 ? 'np-diff-positive' : direction < 0 ? 'np-diff-negative' : '';
+  const partial = left.partial || right.partial;
+  const title = partial ? ` title="覆盖天数：左侧 ${left.count} / ${left.days} 天；右侧 ${right.count} / ${right.days} 天"` : '';
+  return `<span class="${style}"${title}>${sign}${display}${partial ? '*' : ''}</span>`;
+}
+
+function npInitializeComparison() {
+  const latest = NEW_PRODUCTS_DATA.coverage.performance.end || NEW_PRODUCTS_DATA.cutoff;
+  const asOf = NEW_PRODUCTS_DATA.generatedAt.slice(0,10);
+  const products = NEW_PRODUCTS_DATA.products.filter(product => product.launch <= asOf);
+  const sides = ['left','right'];
+  const selectors = sides.map(side => npEl(`np-compare-${side}`));
+  const defaults = products.filter(product => product.launch <= latest);
+  const options = products.map(product => npOption(product.id, `${product.name} · ${product.id}`)).join('');
+  const periodSelect = npEl('np-compare-period');
+  const trendControls = npEl('np-compare-trend-controls');
+  const trendMetrics = new Set(['sales']);
+  let group = 'sales';
+
+  function render() {
+    const selected = selectors.map(select => products.find(product => product.id === select.value));
+    if (selected.some(product => !product)) {
+      npEl('np-compare-coverage').textContent = '暂无可以对比的已上新品。';
+      npRenderCompareTrend([], [], NP_COMPARE_PERIODS[0], trendMetrics);
+      return;
+    }
+    const period = NP_COMPARE_PERIODS.find(item => item.key === periodSelect.value);
+    const {days, windows} = npCompareWindows(selected, period, latest);
+    const aggregates = selected.map((product, index) => {
+      const side = sides[index];
+      const {start, end} = windows[index];
+      npEl(`np-compare-${side}-name`).textContent = product.name;
+      const range = days ? `${start} 至 ${end}` : '暂无数据';
+      npEl(`np-compare-${side}-dates`).textContent = `上新 ${product.launch} · 统计 ${range}`;
+      return npAggregate(product, start, end);
+    });
+    let coverage = `已按各自上新日期对齐 ${days} 天。`;
+    if (!days) coverage = '所选新品尚无共同可比日期。';
+    else if (days < period.days) coverage = `所选周期共 ${period.days} 天，两款新品目前均取前 ${days} 天对比。`;
+    npEl('np-compare-coverage').textContent = coverage;
+    npRenderCompareTrend(selected, aggregates, period, trendMetrics);
+    npEl('np-compare-rows').innerHTML = NP_COMPARE_GROUPS[group].map(([label,key,format]) => {
+      const metrics = aggregates.map(aggregate => npCompareMetric(aggregate,key));
+      const cells = metrics.map(({value,count,days,partial}) => `<td><span${partial ? ` title="覆盖 ${count} / ${days} 天"` : ''}>${format(value)}${partial ? '*' : ''}</span></td>`).join('');
+      return `<tr><th scope="row">${label}</th>${cells}<td class="np-compare-difference">${npCompareDifference(metrics,format)}</td></tr>`;
+    }).join('');
+    const shipmentNote = group === 'shipment' && selected.some(product => product.sharedSkus?.length)
+      ? ' 所选链接含共用 SKU，链接之间的出货件数不可相加。' : '';
+    npEl('np-compare-note').textContent = `上新当天计为第 1 天。差异按原始值计算。* 表示至少一侧仅覆盖部分日期，— 表示无可用数据。${shipmentNote}`;
+  }
+
+  selectors.forEach((select, index) => {
+    select.innerHTML = options || npOption('', '暂无已上新品');
+    select.disabled = !products.length;
+    select.value = (defaults[index] || products[index] || products[0])?.id || '';
+    select.addEventListener('change', render);
+  });
+  periodSelect.innerHTML = NP_COMPARE_PERIODS.map(period => npOption(period.key, period.label)).join('');
+  periodSelect.value = '7d';
+  periodSelect.addEventListener('change', render);
+  const trendRow = metrics => `<div class="np-compare-trend-row">${metrics.map(metric =>
+    `<button type="button" data-compare-metric="${metric.key}" aria-pressed="false"><span class="np-metric-dot" aria-hidden="true" style="background:${metric.color}"></span>${metric.label}</button>`).join('')}</div>`;
+  const split = Math.ceil(NP_COMPARE_TREND_METRICS.length / 2);
+  trendControls.innerHTML = trendRow(NP_COMPARE_TREND_METRICS.slice(0,split)) + trendRow(NP_COMPARE_TREND_METRICS.slice(split));
+  trendControls.addEventListener('click', event => {
+    const button = event.target.closest('[data-compare-metric]');
+    if (!button) return;
+    const {compareMetric} = button.dataset;
+    if (trendMetrics.has(compareMetric)) trendMetrics.delete(compareMetric);
+    else trendMetrics.add(compareMetric);
+    render();
+  });
+  const toggles = npEl('np-compare').querySelectorAll('[data-np-compare-group]');
+  toggles.forEach(button => button.addEventListener('click', () => {
+    group = button.dataset.npCompareGroup;
+    toggles.forEach(toggle => {
+      const active = toggle === button;
+      toggle.classList.toggle('active', active);
+      toggle.setAttribute('aria-pressed', String(active));
+    });
+    render();
+  }));
+  render();
+}
+
 function npRender() {
   const data=NEW_PRODUCTS_DATA,visible=npVisible(),latest=data.coverage.performance.end;
   npEl('np-year-field').hidden=NP_STATE.mode==='cumulative';
@@ -200,6 +412,62 @@ function npToggleTrendMetric(key) {
   NP_STATE.trendMetrics=NP_STATE.trendMetrics.includes(key)?NP_STATE.trendMetrics.filter(value=>value!==key):[...NP_STATE.trendMetrics,key];
   npRenderTrend(npVisible().find(x=>x.p.id===NP_STATE.product)?.post.rows||[]);
 }
+function npDestroyChart(id) {
+  NP_CHARTS.get(id)?.destroy();
+  NP_CHARTS.delete(id);
+}
+
+function npDrawMetricChart(id, data, options = {}) {
+  npDestroyChart(id);
+  if (typeof Chart === 'undefined') return;
+  const format = {money:npMoney, number:npNum, percent:npPercent, ratio:value => value == null ? '—' : `${npRoi(value)}×`};
+  const axisLabel = {money:'金额（¥）', number:'数量', percent:'百分比', ratio:'ROI（倍）'};
+  const kinds = ['money','number','percent','ratio'].filter(kind => data.datasets.some(dataset => dataset.metricKind === kind));
+  const scales = {x:{grid:{display:false},ticks:{maxTicksLimit:9,font:{size:11}}}};
+  kinds.forEach((kind, index) => {
+    scales[`y_${kind}`] = {axis:'y', type:'linear', position:kind === 'money' || kind === 'number' ? 'left' : 'right', beginAtZero:true,
+      grid:{drawOnChartArea:index === 0}, title:{display:true,text:axisLabel[kind],font:{size:11}}, ticks:{callback:value=>format[kind](value),font:{size:11}}};
+  });
+  const legend = {position:'top', labels:{boxWidth:12,font:{size:12}, usePointStyle:options.compare ?? false}};
+  if (options.onLegendClick) legend.onClick = options.onLegendClick;
+  NP_CHARTS.set(id, new Chart(npEl(id), {
+    type:'line', data,
+    options:{responsive:true, maintainAspectRatio:false, animation:false, interaction:{mode:'index',intersect:false}, scales,
+      plugins:{legend, tooltip:{callbacks:{label:context => {
+        const {dataset, dataIndex, raw} = context;
+        const date = dataset.dates ? `（${dataset.dates[dataIndex]}）` : '';
+        return `${dataset.label}${date}：${format[dataset.metricKind](raw)}`;
+      }}}}},
+  }));
+}
+
+function npRenderCompareTrend(products, aggregates, period, keys) {
+  const metrics = NP_COMPARE_TREND_METRICS.filter(metric => keys.has(metric.key));
+  for (const button of npEl('np-compare-trend-controls').querySelectorAll('button')) {
+    const active = keys.has(button.dataset.compareMetric);
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  npEl('np-compare-trend-selected').textContent = metrics.length
+    ? `已选：${metrics.map(metric => metric.label).join('、')}。实线为左侧新品，虚线为右侧新品。`
+    : '点击指标按钮添加曲线，可同时选择多个指标。';
+  const data = npCompareTrendData(products, aggregates, period, metrics);
+  const empty = npEl('np-compare-trend-empty');
+  let emptyMessage = '';
+  if (!metrics.length) emptyMessage = '请选择指标查看趋势图。';
+  else if (!data.labels.length) emptyMessage = '当前没有可对齐的日期。';
+  else if (!data.datasets.some(dataset => dataset.data.some(value => value != null))) emptyMessage = '所选指标在当前周期暂无数据。';
+  else if (typeof Chart === 'undefined') emptyMessage = '趋势图暂时无法显示，请刷新页面重试。';
+  empty.textContent = emptyMessage;
+  empty.hidden = !emptyMessage;
+  npEl('np-compare-trend-wrap').hidden = Boolean(emptyMessage);
+  if (emptyMessage) {
+    npDestroyChart('np-compare-trend-chart');
+    return;
+  }
+  npDrawMetricChart('np-compare-trend-chart', data, {compare:true});
+}
+
 function npRenderTrend(rows) {
   const selected=NP_TREND_METRICS.filter(metric=>NP_STATE.trendMetrics.includes(metric.key));
   for (const button of npEl('np-trend-controls').querySelectorAll('button')) {
@@ -239,7 +507,7 @@ function npDailyColumns(detail) {
 function npRenderDetail(visible) {
   const selected=visible.find(x=>x.p.id===NP_STATE.product),p=selected?.p;
   npEl('np-detail-panel').hidden=!p;
-  if (!p) {for(const chart of NP_CHARTS.values())chart.destroy();NP_CHARTS.clear();return;}
+  if (!p) {npDestroyChart('np-sales-chart');return;}
   const a=selected.post,rows=a.rows;
   npEl('np-detail-caption').textContent=`${p.name} · ${p.id} · ${a.days?`${a.start} 至 ${a.end}`:'尚未进入统计期'}`;
   const skuSummary=p.shipmentSkus.length?`关联 ${p.shipmentSkus.length} 个有 TT / 虾皮 / Lazada 出货记录的 SKU${p.sharedSkus.length?`，其中 ${p.sharedSkus.length} 个被多个链接共用，出货数据为 SKU 口径，不能认作该链接独占出货`:''}`:'未找到可精确匹配的出货 SKU，出货数据显示“—”';
