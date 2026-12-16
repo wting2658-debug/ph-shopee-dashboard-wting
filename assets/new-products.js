@@ -137,7 +137,8 @@ function npInitialize() {
   const labels={mapping:'链接与上新时间',performance:'商品日表现',onsite:'站内投放',meta:'Meta 投放',shipment:'TT / 虾皮 / Lazada 出货'};
   npEl('np-sources').innerHTML='<div class="np-source-links">'+Object.entries(NEW_PRODUCTS_DATA.sources).map(([key,url])=>`<a href="${npEscape(url)}" target="_blank" rel="noopener">${labels[key]}</a>`).join('')+'</div>';
   const issues=NEW_PRODUCTS_DATA.issues.filter(i=>i.fields.some(f=>f!=='missing_product_total'));
-  npEl('np-quality').textContent=`${NEW_PRODUCTS_DATA.undatedLinks} 个链接未填写上新日期，未纳入清单。${issues.length?`源表有 ${issues.length} 个链接日的重复汇总行存在字段冲突，冲突值显示“—”：${issues.map(i=>`${i.id}（${i.date}）`).join('、')}。`:''}`;
+  const mappingIssues=NEW_PRODUCTS_DATA.mappingIssues||[];
+  npEl('np-quality').textContent=`${NEW_PRODUCTS_DATA.undatedLinks} 个链接未填写上新日期，未纳入清单。${mappingIssues.length?`另有 ${mappingIssues.length} 个待上新链接日期冲突，暂不纳入清单，待源表日期统一后自动恢复：${mappingIssues.map(i=>`${i.name} / ${i.id}（${i.dates.join('、')}；源表第 ${i.rows.map(r=>r.row).join('、')} 行）`).join('；')}。`:''}${issues.length?`源表有 ${issues.length} 个链接日的重复汇总行存在字段冲突，冲突值显示“—”：${issues.map(i=>`${i.id}（${i.date}）`).join('、')}。`:''}`;
 }
 function npRender() {
   const data=NEW_PRODUCTS_DATA,visible=npVisible(),latest=data.coverage.performance.end;

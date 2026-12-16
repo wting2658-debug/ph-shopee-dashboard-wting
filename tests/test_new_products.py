@@ -1,4 +1,5 @@
 import json
+from datetime import date
 import subprocess
 import unittest
 from pathlib import Path
@@ -46,6 +47,43 @@ class NewProductsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_products(rows)
 
+    def test_future_launch_conflict_does_not_block_valid_products(self):
+        rows = [
+            {'Product ID':'123','上新时间':'2026/12/7','链接名称':'Valid'},
+            {'Product ID':'456','上新时间':'2027/1/20','链接名称':'Planned'},
+            {'Product ID':'456','上新时间':'2027/1/1','链接名称':'Planned'},
+        ]
+        warnings = []
+        products,names = load_products(rows,as_of=date(2026,12,16),warnings=warnings)
+        self.assertEqual(products['123']['launch'],'2026-12-07')
+        self.assertIsNone(products['456']['launch'])
+        self.assertEqual(names['planned'],{'456'})
+        self.assertEqual(warnings,[{'id':'456','name':'Planned',
+            'type':'future_launch_conflict','dates':['2027-01-01','2027-01-20'],
+            'rows':[{'row':3,'date':'2027-01-20'},{'row':4,'date':'2027-01-01'}]}])
+
+    def test_current_or_historical_launch_conflicts_still_fail(self):
+        for first in ['2026/12/16','2026/12/1']:
+            with self.subTest(first=first),self.assertRaisesRegex(ValueError,'mapping rows'):
+                load_products([{'Product ID':'123','上新时间':first},
+                               {'Product ID':'123','上新时间':'2027/1/1'}],
+                              as_of=date(2026,12,16))
+
+    def test_consistent_future_launch_remains_visible(self):
+        rows=[{'Product ID':'123','上新时间':'2027/1/20'}]*2
+        warnings=[]
+        products,_=load_products(rows,as_of=date(2026,12,16),warnings=warnings)
+        self.assertEqual(products['123']['launch'],'2027-01-20')
+        self.assertEqual(warnings,[])
+
+    def test_corrected_future_conflict_returns_without_manual_reset(self):
+        warnings=[]
+        products,_=load_products([{'Product ID':'123','上新时间':'2027/1/20'},
+                                 {'Product ID':'123','上新时间':'2027/1/20'}],
+                                as_of=date(2026,12,16),warnings=warnings)
+        self.assertIsNotNone(products['123']['launch'])
+        self.assertFalse(warnings)
+
     def test_shipments_keep_platforms_separate_and_missing_distinct_from_zero(self):
         rows = [
             {'SKU':'sku-a','销量':'3','Platform':'TikTok','日期':'2026-11-14','年份':'2026'},
@@ -69,7 +107,9 @@ class NewProductsTests(unittest.TestCase):
         baseline=subprocess.run(['git','show','HEAD:index.html'],cwd=ROOT,capture_output=True,check=True).stdout.decode('utf-8').replace('\r\n','\n')
         current=remove_daily_report_page((ROOT/'index.html').read_text('utf-8'))
         self.assertEqual(remove_new_products_page(current),remove_new_products_page(remove_daily_report_page(baseline)))
-        self.assertEqual(inject_new_products_page(current),current)
+        injected=inject_new_products_page(current)
+        self.assertEqual(remove_new_products_page(injected),remove_new_products_page(current))
+        self.assertEqual(inject_new_products_page(injected),injected)
 
     def test_output_is_unique_and_sources_are_exposed(self):
         data=json.loads((ROOT/'assets/new-products-data.json').read_text('utf-8'))

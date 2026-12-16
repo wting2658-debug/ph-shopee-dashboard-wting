@@ -64,9 +64,16 @@ def read_csv(path):
         yield from csv.DictReader(source)
 
 
-def load_products(rows):
+def load_products(rows, *, as_of=None, warnings=None):
+    """Quarantine conflicting future plans; never guess a launch date.
+
+    Effective/current launch conflicts still fail to protect historical metrics.
+    """
+    as_of = as_of or datetime.now(timezone(timedelta(hours=8))).date()
+    warnings = warnings if warnings is not None else []
     products, names, launches = {}, defaultdict(set), defaultdict(set)
-    for row in rows:
+    launch_rows = defaultdict(list)
+    for row_number, row in enumerate(rows, start=2):
         pid = row.get('Product ID', '').strip()
         if not pid or not pid.isdigit():
             continue
@@ -79,10 +86,23 @@ def load_products(rows):
         if url.startswith('https://shopee.ph/'):
             p['url'] = url
         if row.get('上新时间', '').strip():
-            launches[pid].add(iso(row['上新时间']))
+            launch = iso(row['上新时间'])
+            launches[pid].add(launch)
+            launch_rows[pid].append({'row':row_number, 'date':launch})
     for pid, dates in launches.items():
         if len(dates) != 1:
-            raise ValueError(f'Conflicting launch dates for Product ID {pid}: {dates}')
+            ordered = sorted(dates)
+            if min(dates) > as_of.isoformat():
+                issue = {'id':pid, 'name':products[pid]['name'],
+                         'type':'future_launch_conflict', 'dates':ordered,
+                         'rows':launch_rows[pid]}
+                warnings.append(issue)
+                print(f'::warning::Future launch dates conflict for Product ID {pid}: '
+                      f'{ordered}; mapping rows {[r["row"] for r in launch_rows[pid]]}. '
+                      'Excluded this product until the source dates agree; other products continue.')
+                continue
+            raise ValueError(f'Conflicting launch dates for Product ID {pid}: {ordered}; '
+                             f'mapping rows {[r["row"] for r in launch_rows[pid]]}')
         products[pid]['launch'] = next(iter(dates))
     return products, names
 
@@ -164,7 +184,8 @@ def shipment_day(product_skus, day, daily, platform_skus, coverage):
 
 
 def build_dataset():
-    products, names = load_products(read_csv(DATA/'new_products_mapping.csv'))
+    mapping_issues = []
+    products, names = load_products(read_csv(DATA/'new_products_mapping.csv'), warnings=mapping_issues)
     selected = {pid:p for pid,p in products.items() if p['launch']}
     if not selected:
         raise ValueError('No launch dates found in mapping column L')
@@ -258,13 +279,14 @@ def build_dataset():
             'coverage':{key:{'start':min(ds) if ds else None,'end':max(ds) if ds else None,'dates':sorted(ds)} for key,ds in coverage.items()},
             'shipmentCoverage':{platform:sorted(ds) for platform,ds in shipment_coverage.items()},
             'products':sorted(selected.values(),key=lambda p:(p['launch'],p['id']),reverse=True),
-            'issues':issues, 'undatedLinks':sum(not p['launch'] for p in products.values())}
+            'issues':issues, 'mappingIssues':mapping_issues,
+            'undatedLinks':sum(not p['launch'] for p in products.values())-len(mapping_issues)}
 
 
 def main():
     dataset = build_dataset()
     OUTPUT.write_text(json.dumps(dataset,ensure_ascii=False,separators=(',',':'),allow_nan=False),encoding='utf-8')
-    print(f'New products: {len(dataset["products"])}; field conflicts: {len(dataset["issues"])}; output: {OUTPUT.stat().st_size:,} bytes')
+    print(f'New products: {len(dataset["products"])}; field conflicts: {len(dataset["issues"])}; future launch conflicts: {len(dataset["mappingIssues"])}; output: {OUTPUT.stat().st_size:,} bytes')
 
 
 if __name__ == '__main__':
