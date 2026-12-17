@@ -28,7 +28,7 @@ CSS = """
 #shipment-page .shipment-spu-option-empty { padding:7px 6px; font-weight:400; }
 #shipment-page .shipment-spu-table-wrap { margin-top:12px; overflow:auto; max-height:720px; border:1px solid #d9e4ed; border-radius:10px; background:#fff; }
 #shipment-page .shipment-spu-table { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; font-variant-numeric:tabular-nums; }
-#shipment-page .shipment-spu-table th, #shipment-page .shipment-spu-table td { padding:8px 10px; height:48px; border-bottom:1px solid #e4edf2; text-align:center; vertical-align:middle; white-space:nowrap; }
+#shipment-page .shipment-spu-table th, #shipment-page .shipment-spu-table td { padding:8px 10px; height:48px; border-left:0; border-bottom:1px solid #e4edf2; text-align:center; vertical-align:middle; white-space:nowrap; }
 #shipment-page .shipment-spu-table .shipment-spu-product { position:sticky; left:0; z-index:1; background:#fff; white-space:normal; }
 #shipment-page .shipment-spu-table .shipment-spu-channel { position:sticky; left:240px; z-index:1; background:#f2f7fa; color:#446681; font-size:13px; }
 #shipment-page .shipment-spu-table .shipment-spu-summary { position:sticky; left:324px; z-index:1; background:#f2f7fa; border-right:1px solid #cbdde6; }
