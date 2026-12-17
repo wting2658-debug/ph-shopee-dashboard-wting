@@ -1716,6 +1716,9 @@ body.competitor-mode { height:100vh; height:100dvh; overflow:hidden; }
 #daily-report-page.dp-export .dp-section:last-child { margin-bottom:0; }
 
     /* ===== End Daily Report Page ===== */
+    /* ===== Product Reviews Styles ===== */
+.reviews-mode .dashboard-controls,.reviews-mode .refresh-status{display:none!important}#reviews-page[hidden]{display:none!important}#reviews-frame{display:block;width:100%;height:2400px;border:0;background:transparent}.dashboard-tabs{gap:6px}.dashboard-tabs .dashboard-tab{flex:none;padding-left:20px;padding-right:20px}@media(max-width:700px){.dashboard-tabs .dashboard-tab{padding-left:14px;padding-right:14px}}
+    /* ===== End Product Reviews Styles ===== */
   </style>
 </head>
 <body>
@@ -1749,6 +1752,7 @@ body.competitor-mode { height:100vh; height:100dvh; overflow:hidden; }
         <button class="dashboard-tab" type="button" data-dashboard-page="affiliate">联盟板块</button>
         <button class="dashboard-tab" type="button" data-dashboard-page="flash">闪购板块</button>
         <button class="dashboard-tab" type="button" data-dashboard-page="new-products">新品专区</button>
+        <button class="dashboard-tab" type="button" data-dashboard-page="reviews">商品评价</button>
         <button class="dashboard-tab daily-report-tab" type="button" data-dashboard-page="daily-report">日报</button>
         <button class="dashboard-tab competitor-tab" type="button" data-dashboard-page="competitor">竞品监控</button>
       </div>
@@ -2242,6 +2246,9 @@ body.competitor-mode { height:100vh; height:100dvh; overflow:hidden; }
     </main>
     <!-- ===== End Affiliate Page ===== -->
     <!-- ===== New Products Page ===== -->
+    <!-- ===== Product Reviews Page ===== -->
+    <main class="dashboard-page" id="reviews-page" hidden><iframe id="reviews-frame" title="菲律宾旗舰店商品评价" src="assets/reviews/index.html" loading="lazy"></iframe></main>
+    <!-- ===== End Product Reviews Page ===== -->
     <main class="dashboard-page" id="new-products-page" hidden>
       <section class="panel np-intro">
         <div class="np-heading"><div><h2 class="panel-title">新品专区</h2><p class="np-muted" id="np-period">正在加载新品数据…</p></div><button class="np-button" id="np-reset" type="button">重置筛选</button></div>
@@ -4839,6 +4846,11 @@ body.competitor-mode { height:100vh; height:100dvh; overflow:hidden; }
     }
 
     function renderAll() {
+    // ===== Product Reviews Navigation =====
+      document.getElementById('reviews-page').hidden = state.activePage !== 'reviews';
+      document.body.classList.toggle('reviews-mode', state.activePage === 'reviews');
+      document.getElementById('refresh-data-btn').textContent = state.activePage === 'reviews' ? '重新读取评价快照' : '立即更新';
+    // ===== End Product Reviews Navigation =====
       document.getElementById('store-page').hidden = state.activePage !== 'store';
       document.getElementById('meta-page').hidden = state.activePage !== 'meta';
       document.getElementById('onsite-page').hidden = state.activePage !== 'onsite';
@@ -4857,6 +4869,9 @@ body.competitor-mode { height:100vh; height:100dvh; overflow:hidden; }
       document.querySelectorAll('[data-dashboard-page]').forEach(button => {
         button.classList.toggle('active', button.getAttribute('data-dashboard-page') === state.activePage);
       });
+    // ===== Product Reviews Guard =====
+      if (state.activePage === 'reviews') return;
+    // ===== End Product Reviews Guard =====
       if (state.activePage === 'competitor') { renderCompetitorPage(); return; }
       if (state.activePage === 'affiliate') { renderAffiliatePage(); return; }
       if (state.activePage === 'flash') { window.renderFlashPage?.(); return; }
@@ -6841,6 +6856,18 @@ if(location.hash==='#daily-report')state.activePage='daily-report';
 syncDateInputs();    syncDateInputs();
 syncDateInputs();    syncDateInputs();
 renderFilters();
+    // ===== Product Reviews Initialization =====
+    if (location.hash === '#reviews') state.activePage = 'reviews';
+    document.getElementById('refresh-data-btn').addEventListener('click', event => {
+      if (state.activePage !== 'reviews') return;
+      event.stopImmediatePropagation();
+      document.getElementById('reviews-frame').contentWindow.location.reload();
+    }, true);
+    window.addEventListener('message', event => {
+      const frame = document.getElementById('reviews-frame');
+      if (event.origin === location.origin && event.source === frame.contentWindow && event.data?.type === 'reviews-height' && Number.isFinite(event.data.height)) frame.style.height = Math.min(30000, Math.max(600, event.data.height)) + 'px';
+    });
+    // ===== End Product Reviews Initialization =====
     renderAll();
   </script>
   <link rel="stylesheet" href="assets/flash.css">
