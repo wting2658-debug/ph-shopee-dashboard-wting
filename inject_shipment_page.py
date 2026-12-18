@@ -9,6 +9,9 @@ DATA = INDEX.parent / "shipment_data.json"
 
 CSS = """
     /* ===== Shipment Page ===== */
+"""
+
+SPU_CSS = """\
 #shipment-page #shipment-spu-section { scroll-margin-top: 18px; }
 #shipment-page .shipment-spu-head { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; flex-wrap:wrap; }
 #shipment-page .shipment-spu-controls { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
@@ -55,6 +58,9 @@ CSS = """
   #shipment-page .shipment-spu-table .shipment-spu-channel,
   #shipment-page .shipment-spu-table .shipment-spu-summary { left:auto; }
 }
+"""
+
+CSS += SPU_CSS + """\
     #shipment-page .shipment-metrics-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
     }
@@ -147,6 +153,9 @@ HTML = """    <main class="dashboard-page" id="shipment-page" hidden>
           <div class="panel"><h3 style="font-size:16px;margin-bottom:10px;color:#f5a623;">Lazada销量日趋势</h3><div class="chart-wrap-inner"><canvas id="chart-shipment-daily-lazada"></canvas></div></div>
         </div>
       </section>
+"""
+
+SPU_HTML = """\
       <section class="panel" id="shipment-spu-section" style="margin-top:18px;">
         <div class="shipment-spu-head">
           <div>
@@ -169,6 +178,9 @@ HTML = """    <main class="dashboard-page" id="shipment-page" hidden>
         </div>
         <div class="shipment-spu-table-wrap" tabindex="0" role="region" aria-label="单品日销走势明细"><table class="shipment-spu-table" id="shipment-spu-table" aria-label="SPU 按渠道每日出货"></table></div>
       </section>
+"""
+
+HTML += SPU_HTML + """\
       <section class="panel" style="margin-top:18px;">
         <div class="panel-head"><div><h2 class="panel-title">DMS · 品类出货量</h2><div class="panel-subtitle">按顶部查询日期和对比日期计算出货量及环比。点击品类联动上方指标、日趋势和产品明细；底部月度趋势独立筛选。</div></div></div>
         <div class="table-wrap"><table class="shipment-table" id="shipment-category-table"></table></div>
@@ -436,6 +448,9 @@ JS = """
       const cols = '<colgroup>' + widths.map(w => `<col style="width:${w}px">`).join('') + '</colgroup>';
       table.innerHTML = cols + head + '<tbody>' + (body || `<tr><td colspan="${headers.length}" class="shipment-empty">没有符合日期和筛选条件的产品</td></tr>`) + '</tbody>';
     }
+"""
+
+SPU_JS = """\
 // ===== Shipment SPU Daily Sales =====
 // The source catalog has no SPU field. Match known shade families by SKU
 // so capacities, mini sizes, refills and unrelated product names stay separate.
@@ -662,7 +677,9 @@ function dismissShipmentSpuPicker(event) {
 document.addEventListener('pointerdown', dismissShipmentSpuPicker);
 document.addEventListener('focusin', dismissShipmentSpuPicker);
 // ===== End Shipment SPU Daily Sales =====
+"""
 
+JS += SPU_JS + """
     function renderShipmentPage() {
       renderShipmentFilterRow(); renderShipmentMetrics(); renderShipmentCategoryTable(); renderShipmentDailyCharts(); renderShipmentSkuTable();
       renderShipmentSpuSection();
@@ -700,6 +717,26 @@ document.addEventListener('focusin', dismissShipmentSpuPicker);
       }
     });
 """
+
+
+def inject_shipment_spu(text):
+    css_anchor = "    /* ===== Shipment Page ===== */\n"
+    html_anchor = (
+        '      <section class="panel" style="margin-top:18px;">\n'
+        '        <div class="panel-head"><div><h2 class="panel-title">DMS · 品类出货量</h2>'
+    )
+    js_anchor = "    function renderShipmentPage() {\n"
+    render_anchor = "      if (!SHIPMENT_MONTHLY_READY) renderShipmentMonthlySection();\n"
+    for anchor, replacement in (
+        (css_anchor, css_anchor + SPU_CSS),
+        (html_anchor, SPU_HTML + html_anchor),
+        (js_anchor, SPU_JS + "\n" + js_anchor),
+        (render_anchor, "      renderShipmentSpuSection();\n" + render_anchor),
+    ):
+        if text.count(anchor) != 1:
+            raise ValueError(f"Expected one shipment SPU insertion point: {anchor.strip()}")
+        text = text.replace(anchor, replacement, 1)
+    return text
 
 
 def replace_span(text, start_marker, end_marker, new_block):

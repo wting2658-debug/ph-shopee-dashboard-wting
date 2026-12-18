@@ -1230,6 +1230,52 @@
     @media(max-width: 580px) { #subsidy-page .subsidy-panel { padding: 16px; } #subsidy-page .subsidy-four-charts { grid-template-columns: 1fr; } #subsidy-page .subsidy-summary { gap: 12px; } #subsidy-page .subsidy-kpi-value { font-size: 22px; } #subsidy-page .subsidy-side-kpis { grid-template-columns: 1fr 1fr; } }
     /* ===== End Subsidy Page ===== */
     /* ===== Shipment Page ===== */
+#shipment-page #shipment-spu-section { scroll-margin-top: 18px; }
+#shipment-page .shipment-spu-head { display:flex; justify-content:space-between; gap:20px; align-items:flex-start; flex-wrap:wrap; }
+#shipment-page .shipment-spu-controls { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+#shipment-page .shipment-spu-controls :is(label,.shipment-spu-picker-field) { display:flex; flex-direction:column; gap:6px; font-size:13px; color:#52657c; font-weight:700; }
+#shipment-page .shipment-spu-controls :is(input,summary) { box-sizing:border-box; min-width:0; padding:9px 12px; border:1px solid #ccd9e7; border-radius:8px; background:#fff; color:#263a53; font:inherit; font-size:14px; line-height:20px; }
+#shipment-page .shipment-spu-picker-field { width:220px; max-width:100%; min-width:0; }
+#shipment-page #shipment-spu-picker { position:relative; }
+#shipment-page #shipment-spu-select { display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none; cursor:pointer; }
+#shipment-page #shipment-spu-select::-webkit-details-marker { display:none; }
+#shipment-page #shipment-spu-select::after { content:""; border:4px solid transparent; border-top-color:#52657c; transform:translateY(2px); }
+#shipment-page #shipment-spu-selection { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#shipment-page .shipment-spu-dropdown { position:absolute; inset:calc(100% + 4px) 0 auto; z-index:6; padding:6px; background:#fff; border:1px solid #ccd9e7; border-radius:8px; box-shadow:0 6px 20px #29445e26; }
+#shipment-page #shipment-spu-search { width:100%; }
+#shipment-page .shipment-spu-options { display:grid; max-height:240px; overflow:auto; margin-top:4px; overscroll-behavior:contain; }
+#shipment-page .shipment-spu-options button { width:100%; padding:7px 6px; border:0; border-radius:4px; background:#fff; color:#263a53; text-align:left; font:inherit; font-weight:500; overflow-wrap:anywhere; cursor:pointer; }
+#shipment-page .shipment-spu-options button:is(:hover,[aria-pressed="true"]) { background:#eaf2f7; }
+#shipment-page .shipment-spu-option-empty { padding:7px 6px; font-weight:400; }
+#shipment-page .shipment-spu-table-wrap { margin-top:12px; overflow:auto; max-height:720px; border:1px solid #d9e4ed; border-radius:10px; background:#fff; }
+#shipment-page .shipment-spu-table { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; font-variant-numeric:tabular-nums; }
+#shipment-page .shipment-spu-table th, #shipment-page .shipment-spu-table td { padding:8px 10px; height:48px; border-left:0; border-bottom:1px solid #e4edf2; text-align:center; vertical-align:middle; white-space:nowrap; }
+#shipment-page .shipment-spu-table .shipment-spu-product { position:sticky; left:0; z-index:1; background:#fff; white-space:normal; }
+#shipment-page .shipment-spu-table .shipment-spu-channel { position:sticky; left:240px; z-index:1; background:#f2f7fa; color:#446681; font-size:13px; }
+#shipment-page .shipment-spu-table .shipment-spu-summary { position:sticky; left:324px; z-index:1; background:#f2f7fa; border-right:1px solid #cbdde6; }
+#shipment-page .shipment-spu-table thead th { position:sticky; top:0; z-index:4; background:#eaf2f7; color:#456179; font-size:13px; font-weight:800; }
+#shipment-page .shipment-spu-table thead :is(.shipment-spu-product,.shipment-spu-channel,.shipment-spu-summary) { z-index:5; background:#eaf2f7; }
+#shipment-page .shipment-spu-table tbody + tbody .shipment-spu-group-start > * { border-top:2px solid #c8dce6; }
+#shipment-page .shipment-spu-table tbody:hover td { background:#f6fbfd; }
+#shipment-page .shipment-spu-table .shipment-spu-label-total { color:#14667a; }
+#shipment-page .shipment-spu-value { display:block; font-weight:800; color:#304b63; line-height:1.15; }
+#shipment-page .shipment-spu-delta { display:block; margin-top:4px; font-size:11px; line-height:1; font-weight:700; }
+#shipment-page .shipment-spu-up { color:#16896a; }
+#shipment-page .shipment-spu-down { color:#d05456; }
+#shipment-page .shipment-spu-flat { color:#8797a5; }
+#shipment-page .shipment-spu-product strong { display:block; color:#29445e; font-size:14px; }
+#shipment-page .shipment-spu-product small { display:block; margin-top:6px; color:#667c93; font-size:11px; line-height:1.5; }
+#shipment-page .shipment-spu-product .shipment-spu-skus { display:flex; justify-content:center; flex-wrap:wrap; gap:2px 12px; overflow-wrap:anywhere; }
+#shipment-page .shipment-spu-skus span { max-width:100%; }
+#shipment-page .shipment-spu-empty { padding:34px!important; text-align:center!important; color:#667c93; }
+@media (max-width:860px) {
+  #shipment-page .shipment-spu-controls { width:100%; }
+  #shipment-page .shipment-spu-controls :is(label,.shipment-spu-picker-field) { flex:1 1 180px; }
+}
+@media (max-width:600px) {
+  #shipment-page .shipment-spu-table .shipment-spu-channel,
+  #shipment-page .shipment-spu-table .shipment-spu-summary { left:auto; }
+}
     #shipment-page .shipment-metrics-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
     }
@@ -2059,6 +2105,28 @@ body.competitor-mode { height:100vh; height:100dvh; overflow:hidden; }
           <div class="panel"><h3 style="font-size:16px;margin-bottom:10px;color:#2787e7;">虾皮销量日趋势</h3><div class="chart-wrap-inner"><canvas id="chart-shipment-daily-shopee"></canvas></div></div>
           <div class="panel"><h3 style="font-size:16px;margin-bottom:10px;color:#f5a623;">Lazada销量日趋势</h3><div class="chart-wrap-inner"><canvas id="chart-shipment-daily-lazada"></canvas></div></div>
         </div>
+      </section>
+      <section class="panel" id="shipment-spu-section" style="margin-top:18px;">
+        <div class="shipment-spu-head">
+          <div>
+            <h2 class="panel-title">单品日销走势</h2>
+            <div class="panel-subtitle">按 SPU 聚合色号 / 规格 SKU；查询期按日展示，并与顶部所选对比期按日期序号比较。</div>
+          </div>
+          <div class="shipment-spu-controls">
+            <label for="shipment-spu-category">品类<input id="shipment-spu-category" type="search" list="shipment-spu-category-options" placeholder="搜索品类" autocomplete="off"><datalist id="shipment-spu-category-options"></datalist></label>
+            <div class="shipment-spu-picker-field">
+              <span id="shipment-spu-picker-label">选择 SPU</span>
+              <details id="shipment-spu-picker">
+                <summary id="shipment-spu-select" aria-labelledby="shipment-spu-picker-label shipment-spu-selection"><span id="shipment-spu-selection">全部 SPU</span></summary>
+                <div class="shipment-spu-dropdown">
+                  <input id="shipment-spu-search" type="search" placeholder="搜索名称或货号" aria-label="搜索 SPU 名称或货号" autocomplete="off">
+                  <div class="shipment-spu-options" id="shipment-spu-options" role="group" aria-label="SPU 选项"></div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+        <div class="shipment-spu-table-wrap" tabindex="0" role="region" aria-label="单品日销走势明细"><table class="shipment-spu-table" id="shipment-spu-table" aria-label="SPU 按渠道每日出货"></table></div>
       </section>
       <section class="panel" style="margin-top:18px;">
         <div class="panel-head"><div><h2 class="panel-title">DMS · 品类出货量</h2><div class="panel-subtitle">按顶部查询日期和对比日期计算出货量及环比。点击品类联动上方指标、日趋势和产品明细；底部月度趋势独立筛选。</div></div></div>
@@ -6817,8 +6885,236 @@ if(location.hash==='#daily-report')state.activePage='daily-report';
       const cols = '<colgroup>' + widths.map(w => `<col style="width:${w}px">`).join('') + '</colgroup>';
       table.innerHTML = cols + head + '<tbody>' + (body || `<tr><td colspan="${headers.length}" class="shipment-empty">没有符合日期和筛选条件的产品</td></tr>`) + '</tbody>';
     }
+// ===== Shipment SPU Daily Sales =====
+// The source catalog has no SPU field. Match known shade families by SKU
+// so capacities, mini sizes, refills and unrelated product names stay separate.
+const SHIPMENT_SPU_FAMILIES = [
+  [/^1710[0-4][A-Z]*$/, '有色面霜'],
+  [/^189[0-6][A-Z]*$/, '蓝色气垫替换装'],
+  [/^134[0-6][A-Z]*$/, '哑光蓝色气垫 11g'],
+  [/^343[1-4][A-Z]*$/, '迷你蓝色哑光气垫 4g'],
+  [/^26[0-6][A-Z]*$/, '金色气垫'],
+  [/^27[0-6][A-Z]*$/, '金色气垫替换装'],
+  [/^326[0-4][A-Z]*$/, '水光气垫'],
+  [/^454[0-4][A-Z]*$/, '水光气垫替换装'],
+  [/^93[0-6][A-Z]*$/, '牛仔气垫'],
+  [/^160[0-4][A-Z]*$/, '遮瑕粉饼'],
+  [/^230[0-4][A-Z]*$/, '遮瑕液'],
+  [/^246[1-5][A-Z]*$/, '定妆散粉'],
+  [/^321[0-4][A-Z]*$/, '粉底棒'],
+  [/^419[0-4][A-Z]+$/, '半哑精华气垫'],
+  [/^718[0-4][A-Z]+$/, '有色防晒'],
+  [/^123(?:\d{1,2}[A-Z]*)?$/, '有色唇部精华'],
+];
+const SHIPMENT_SPU_NAMES = new Map([
+  ['SKINTIFIC-170', '水油喷雾100ml'],
+  ['SKINTIFIC-31001', '美白面膜'],
+  ['SKINTIFIC-389', '水油喷雾50ml'],
+  ['SKINTIFIC-398', 'PDRN精华洁颜蜜'],
+  ['SKINTIFIC-44', '美白洗面奶80ml'],
+]);
+const SHIPMENT_SPU_CHANNELS = [['TTL','total'], ['虾皮','shopee'], ['TT','tiktok'], ['Lazada','lazada']];
+const SHIPMENT_SPU_FILTER = { category:'', group:'' };
+let shipmentSpuIndex, shipmentSpuPeriod;
+let shipmentSpuChoices = [];
+
+function shipmentSpuGroup(product, index) {
+  const sku = String(product.sku || '').trim().toUpperCase();
+  const code = sku.startsWith('SKINTIFIC-') ? sku.slice('SKINTIFIC-'.length) : '';
+  const family = SHIPMENT_SPU_FAMILIES.find(([pattern]) => pattern.test(code))?.[1];
+  const name = family || SHIPMENT_SPU_NAMES.get(sku) || product.name || sku || '未命名单品';
+  const category = product.category || '未分类';
+  return {key:JSON.stringify([category, family ? ['family',family] : ['sku',sku || index]]), name, category, sku};
+}
+
+function buildShipmentSpuIndex(catalog) {
+  const groups = new Map();
+  const byCatalogIndex = catalog.map((product, index) => {
+    const entry = shipmentSpuGroup(product, index);
+    if (!groups.has(entry.key)) groups.set(entry.key, {...entry, skus:new Set()});
+    const group = groups.get(entry.key);
+    if (entry.sku) group.skus.add(entry.sku);
+    if (group.name === group.sku && entry.name !== entry.sku) group.name = entry.name;
+    return group;
+  });
+  return {groups, byCatalogIndex};
+}
+
+function collectShipmentSpuPeriod(index, period, dates, compareDates, coveredDates) {
+  const grouped = new Map();
+  const currentKnown = dates.map(date => coveredDates.has(date));
+  const compareKnown = compareDates.map(date => coveredDates.has(date));
+  const build = (records, isCompare) => {
+    for (const [date, catalogIndex, tt, shopee, lazada] of records) {
+      const group = index.byCatalogIndex[catalogIndex];
+      if (!group) continue;
+      if (!grouped.has(group.key)) grouped.set(group.key, {group, current:new Map(), compare:new Map()});
+      const daily = grouped.get(group.key)[isCompare ? 'compare' : 'current'];
+      const totals = daily.get(date) || [0,0,0,0];
+      totals[0] += tt + shopee + lazada;
+      totals[1] += shopee;
+      totals[2] += tt;
+      totals[3] += lazada;
+      daily.set(date, totals);
+    }
+  };
+  build(period.current, false);
+  build(period.compare, true);
+  const values = (daily, days, known) => days.map((date,i) => known[i] ? (daily.get(date) || [0,0,0,0]) : null);
+  const summarize = daily => daily.some(Boolean) ? daily.reduce((sum,v) => v ? sum.map((q,i)=>q+v[i]) : sum,[0,0,0,0]) : null;
+  const rows = Array.from(grouped.values(), ({group,current,compare}) => {
+    const currentDays = values(current, dates, currentKnown);
+    const compareDays = values(compare, compareDates, compareKnown);
+    return {group,currentDays,compareDays,currentTotal:summarize(currentDays),compareTotal:summarize(compareDays)};
+  });
+  rows.sort((a,b) => (b.currentTotal?.[0] ?? 0) - (a.currentTotal?.[0] ?? 0) || a.group.name.localeCompare(b.group.name,'zh-CN'));
+  return {rows, dates, compareDates, currentKnown, compareKnown};
+}
+
+function shipmentSpuCell(current, previous, compareLabel, kind) {
+  const number = current == null ? '—' : formatShipmentNumber(current);
+  const delta = current == null || previous == null ? null : shipmentDelta(current,previous);
+  let rate, style = 'flat';
+  if (current == null) rate = '未到数';
+  else if (previous == null) rate = '无对比数据';
+  else if (delta == null) rate = '无基数';
+  else if (Math.abs(delta) < .05) rate = '0.0%';
+  else {
+    style = delta > 0 ? 'up' : 'down';
+    rate = (delta > 0 ? '+' : '−') + Math.abs(delta).toFixed(1) + '%';
+  }
+  const hint = compareLabel && previous != null ? ` title="${shipmentEscape(compareLabel)}：${formatShipmentNumber(previous)} 件"` : '';
+  return `<td class="shipment-spu-${kind}"${hint}><span class="shipment-spu-value">${number}</span><span class="shipment-spu-delta shipment-spu-${style}">${rate}</span></td>`;
+}
+
+function setShipmentSpuOptions(id, labels) {
+  const list = document.getElementById(id);
+  const html = labels.map(label => `<option value="${shipmentEscape(label)}"></option>`).join('');
+  if (list.innerHTML !== html) list.innerHTML = html;
+}
+
+function shipmentSpuSearchTerm(value) {
+  return value.trim().toLocaleLowerCase();
+}
+
+function shipmentSpuChoiceLabel(group) {
+  return `${group.name} · ${group.skus.size} SKU`;
+}
+
+function renderShipmentSpuChoices() {
+  const query = shipmentSpuSearchTerm(document.getElementById('shipment-spu-search').value);
+  const groups = shipmentSpuChoices.filter(group => shipmentSpuSearchTerm(group.name).includes(query)
+    || [...group.skus].some(sku => shipmentSpuSearchTerm(sku).includes(query)));
+  const button = (key, label) => `<button type="button" data-spu-key="${shipmentEscape(key)}" aria-pressed="${key === SHIPMENT_SPU_FILTER.group}">${shipmentEscape(label)}</button>`;
+  document.getElementById('shipment-spu-options').innerHTML = (query ? '' : button('', '全部 SPU'))
+    + (groups.length ? groups.map(group => button(group.key, shipmentSpuChoiceLabel(group))).join('')
+      : query ? '<div class="shipment-spu-option-empty" role="status">没有匹配的 SPU</div>' : '');
+}
+
+function renderShipmentSpuSection() {
+  shipmentSpuIndex ||= buildShipmentSpuIndex(SHIPMENT_DATA.catalog || []);
+  const period = shipmentPeriodData();
+  if (shipmentSpuPeriod?.key !== period.key) {
+    const dates = shipmentDateList(state.start,state.end);
+    const compareDates = shipmentDateList(state.compareStart,state.compareEnd);
+    shipmentSpuPeriod = {key:period.key,...collectShipmentSpuPeriod(shipmentSpuIndex,period,dates,compareDates,SHIPMENT_RECORD_DATES)};
+  }
+  const {rows, dates, compareDates} = shipmentSpuPeriod;
+  const filter = SHIPMENT_SPU_FILTER;
+  const categories = [...new Set(rows.map(({group})=>group.category))].sort((a,b)=>a.localeCompare(b,'zh-CN'));
+  const categoryQuery = shipmentSpuSearchTerm(filter.category);
+  setShipmentSpuOptions('shipment-spu-category-options', categories);
+  const exactCategory = categories.find(name => shipmentSpuSearchTerm(name) === categoryQuery);
+  const options = rows.filter(({group}) => exactCategory
+    ? group.category === exactCategory : shipmentSpuSearchTerm(group.category).includes(categoryQuery));
+  shipmentSpuChoices = options.map(({group}) => group);
+  const selected = filter.group && options.find(({group}) => group.key === filter.group);
+  if (!selected) filter.group = '';
+  document.getElementById('shipment-spu-selection').textContent = selected ? shipmentSpuChoiceLabel(selected.group) : '全部 SPU';
+  renderShipmentSpuChoices();
+  const visible = selected ? [selected] : options;
+  const displayDays = dates.map((date, index) => ({date, index})).reverse();
+  const rowHtml = ({group,currentDays,compareDays,currentTotal,compareTotal}) => SHIPMENT_SPU_CHANNELS.map(([label,key],channel) => {
+    let product = '';
+    if (channel === 0) {
+      const skuList = [...group.skus].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+      const skuHtml = skuList.map(sku => `<span>${shipmentEscape(sku)}</span>`).join('');
+      product = `<th class="shipment-spu-product" scope="rowgroup" rowspan="${SHIPMENT_SPU_CHANNELS.length}"><strong>${shipmentEscape(group.name)}</strong><small>${skuList.length} SKU</small><small class="shipment-spu-skus">${skuHtml}</small></th>`;
+    }
+    const summary = shipmentSpuCell(currentTotal?.[channel],compareTotal?.[channel], '对比期汇总', 'summary');
+    const days = displayDays.map(({index:i}) => shipmentSpuCell(currentDays[i]?.[channel],compareDays[i]?.[channel],compareDates[i], 'day')).join('');
+    return `<tr${channel ? '' : ' class="shipment-spu-group-start"'}>${product}<th scope="row" class="shipment-spu-channel shipment-spu-label-${key}">${label}</th>${summary}${days}</tr>`;
+  }).join('');
+  const headers = displayDays.map(({date}) => {
+    const [,month,day] = date.split('-').map(Number);
+    return `<th scope="col" class="shipment-spu-day" title="${date}">${month}/${day}</th>`;
+  }).join('');
+  const table = document.getElementById('shipment-spu-table');
+  table.style.minWidth = (460 + dates.length * 96) + 'px';
+  const cols = '<colgroup><col style="width:240px"><col style="width:84px"><col style="width:136px">' + dates.map(()=>'<col>').join('') + '</colgroup>';
+  const head = `<thead><tr><th scope="col" class="shipment-spu-product">产品名称</th><th scope="col" class="shipment-spu-channel">渠道</th><th scope="col" class="shipment-spu-summary">查询期汇总</th>${headers}</tr></thead>`;
+  const empty = rows.length ? '没有找到匹配的品类或 SPU' : '所选期间暂无单品出货数据';
+  const body = visible.length ? visible.map(row=>`<tbody>${rowHtml(row)}</tbody>`).join('') : `<tbody><tr><td class="shipment-spu-empty" colspan="${3+dates.length}">${empty}</td></tr></tbody>`;
+  table.innerHTML = cols + head + body;
+}
+
+const shipmentSpuPicker = document.getElementById('shipment-spu-picker');
+const shipmentSpuTrigger = document.getElementById('shipment-spu-select');
+const shipmentSpuSearch = document.getElementById('shipment-spu-search');
+const shipmentSpuOptions = document.getElementById('shipment-spu-options');
+
+document.getElementById('shipment-spu-category').addEventListener('input',event => {
+  SHIPMENT_SPU_FILTER.category = event.target.value;
+  SHIPMENT_SPU_FILTER.group = '';
+  shipmentSpuSearch.value = '';
+  renderShipmentSpuSection();
+});
+shipmentSpuPicker.addEventListener('toggle', () => {
+  if (!shipmentSpuPicker.open) return;
+  shipmentSpuSearch.value = '';
+  renderShipmentSpuChoices();
+  shipmentSpuOptions.scrollTop = 0;
+  shipmentSpuSearch.focus({preventScroll:true});
+});
+shipmentSpuSearch.addEventListener('input', () => {
+  renderShipmentSpuChoices();
+  shipmentSpuOptions.scrollTop = 0;
+});
+shipmentSpuOptions.addEventListener('click', event => {
+  const option = event.target.closest('button[data-spu-key]');
+  if (!option) return;
+  SHIPMENT_SPU_FILTER.group = option.dataset.spuKey;
+  shipmentSpuPicker.open = false;
+  shipmentSpuTrigger.focus({preventScroll:true});
+  renderShipmentSpuSection();
+});
+shipmentSpuPicker.addEventListener('keydown', event => {
+  if (!shipmentSpuPicker.open || event.isComposing) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    shipmentSpuPicker.open = false;
+    shipmentSpuTrigger.focus({preventScroll:true});
+  } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    const options = [...shipmentSpuOptions.querySelectorAll('button')];
+    const index = options.indexOf(event.target);
+    if (index < 0 && event.target !== shipmentSpuSearch) return;
+    const next = event.key === 'ArrowDown' ? options[index + 1] : options[index - 1] || (index === 0 ? shipmentSpuSearch : null);
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  }
+});
+function dismissShipmentSpuPicker(event) {
+  if (shipmentSpuPicker.open && !shipmentSpuPicker.contains(event.target)) shipmentSpuPicker.open = false;
+}
+document.addEventListener('pointerdown', dismissShipmentSpuPicker);
+document.addEventListener('focusin', dismissShipmentSpuPicker);
+// ===== End Shipment SPU Daily Sales =====
+
     function renderShipmentPage() {
       renderShipmentFilterRow(); renderShipmentMetrics(); renderShipmentCategoryTable(); renderShipmentDailyCharts(); renderShipmentSkuTable();
+      renderShipmentSpuSection();
       if (!SHIPMENT_MONTHLY_READY) renderShipmentMonthlySection();
     }
     function applyShipmentFilter() { renderShipmentPage(); }
