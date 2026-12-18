@@ -56,6 +56,11 @@ jobs:
       - name: Process daily report data
         run: python process_daily_report_data.py
 
+      - name: Refresh Meta attribution on manual update
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: python process_ad_analysis.py
+
       - name: Rebuild dashboard
         run: python build_flagship_onsite_page1.py
 
@@ -64,6 +69,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html shipment_data.json subsidy_data.json live_data.json assets/affiliate-data.json assets/flash-data.json assets/new-products-data.json assets/daily-report-data.json
+          git add assets/ad-analysis.json
           if git diff --cached --quiet; then
             echo "Dashboard is already up to date."
             exit 0

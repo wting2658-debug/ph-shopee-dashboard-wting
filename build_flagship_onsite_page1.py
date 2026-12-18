@@ -1967,6 +1967,7 @@ def render_html(payload: dict[str, Any]) -> str:
     @media (max-width: 860px) { #shipment-page .shipment-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
   </style>
+  <link rel="stylesheet" href="assets/ad-analysis.css">
 </head>
 <body>
   <div class="chart-backdrop" id="chart-backdrop" aria-hidden="true"></div>
@@ -1993,6 +1994,7 @@ def render_html(payload: dict[str, Any]) -> str:
         <button class="dashboard-tab" type="button" data-dashboard-page="subsidy">渠道补贴&amp;趋势</button>
         <button class="dashboard-tab active" type="button" data-dashboard-page="store">店铺分析</button>
         <button class="dashboard-tab" type="button" data-dashboard-page="meta">站外投放</button>
+        <button class="dashboard-tab" type="button" data-dashboard-page="ad-analysis">广告分析</button>
         <button class="dashboard-tab" type="button" data-dashboard-page="onsite">站内投放</button>
         <button class="dashboard-tab" type="button" data-dashboard-page="shipment">出货分析</button>
       </div>
@@ -2157,6 +2159,8 @@ def render_html(payload: dict[str, Any]) -> str:
     </section>
     </main>
 
+    <main class="dashboard-page" id="ad-analysis-page" hidden></main>
+    <script src="assets/ad-analysis.js"></script>
     <main class="dashboard-page" id="meta-page" hidden>
       <section class="filters-strip meta-filters" id="meta-filters-strip"></section>
 
@@ -4849,6 +4853,7 @@ def render_html(payload: dict[str, Any]) -> str:
 
     function renderAll() {
       document.getElementById('store-page').hidden = state.activePage !== 'store';
+      document.getElementById('ad-analysis-page').hidden = state.activePage !== 'ad-analysis';
       document.getElementById('meta-page').hidden = state.activePage !== 'meta';
       document.getElementById('onsite-page').hidden = state.activePage !== 'onsite';
       document.getElementById('shipment-page').hidden = state.activePage !== 'shipment';
@@ -4856,6 +4861,7 @@ def render_html(payload: dict[str, Any]) -> str:
       document.querySelectorAll('[data-dashboard-page]').forEach(button => {
         button.classList.toggle('active', button.getAttribute('data-dashboard-page') === state.activePage);
       });
+      if (state.activePage === 'ad-analysis') { window.renderAdAnalysis(state); return; }
       if (state.activePage === 'meta') {
         renderMetaPage();
         return;
@@ -5313,6 +5319,7 @@ def render_html(payload: dict[str, Any]) -> str:
     }
     function renderSubsidyPage() { renderSubsidySales(); renderSubsidyDaily(); renderSubsidyRollup(); renderSubsidyMonthly(); }
     document.getElementById('subsidy-sales-month').addEventListener('change', event => { SUBSIDY_STATE.salesMonth = event.target.value; renderSubsidySales(); });
+    if (location.hash === '#ad-analysis') state.activePage = 'ad-analysis';
     if (location.hash === '#subsidy') state.activePage = 'subsidy';
     // ===== End Subsidy Page Rendering =====
     // ===== Shipment Page Rendering =====

@@ -1,0 +1,45 @@
+.dashboard-tabs:has([data-dashboard-page="ad-analysis"]) { flex-wrap: wrap; }
+#ad-analysis-page { color: #193250; font-variant-numeric: tabular-nums; }
+#ad-analysis-page .panel { margin-bottom: 18px; background: #fff; border: 1px solid #dce6f0; border-radius: 18px; }
+.aa-attribution { counter-reset: attribution-part; }
+.aa-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 24px 0 16px; }
+.aa-heading > div:first-child { border-left: 5px solid #15758c; padding-left: 14px; }
+.aa-heading h2 { margin: 0; font-size: clamp(24px, 2vw, 30px); font-weight: 800; line-height: 1.25; }
+.aa-attribution .panel-title { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 19px; counter-increment: attribution-part; }
+.aa-attribution .panel-title::before { content: counter(attribution-part, decimal-leading-zero); color: #116d80; background: #e5f4f6; border-radius: 8px; padding: 5px 8px; font-size: 14px; line-height: 1.3; font-weight: 750; }
+#ad-analysis-page .filter-options label:not([hidden]) { display: flex; align-items: center; gap: 8px; padding: 7px; cursor: pointer; }
+#ad-analysis-page .filter-options input { width: 16px; height: 16px; accent-color: #15758c; }
+#ad-analysis-page .filter-trigger { text-align: left; }
+#ad-analysis-page .filter-box { min-width: 0; }
+#ad-analysis-page .filter-box.open { z-index: 25; }
+#ad-analysis-page p { color: #617995; font-size: 13px; margin: 6px 0; }
+.aa-toggle { display: flex; padding: 4px; border-radius: 12px; background: #f0f5f9; }
+.aa-toggle button { background: transparent; border: none; color: #4a6580; font-weight: 700; padding: 9px 16px; border-radius: 9px; cursor: pointer; }
+.aa-toggle button[aria-pressed="true"] { background: #15758c; color: white; }
+.aa-scroll { overflow: auto; max-height: 680px; margin-top: 14px; border: 1px solid #e2ebf3; border-radius: 13px; }
+#ad-analysis-page table { width: 100%; min-width: 820px; border-spacing: 0; border-collapse: separate; table-layout: fixed; }
+#ad-analysis-page thead { position: sticky; top: 0; z-index: 2; }
+#ad-analysis-page th, #ad-analysis-page td { padding: 10px 6px; text-align: center; border: 0; border-bottom: 1px solid #e6edf4; font-size: 15px; line-height: 1.4; font-weight: 600; white-space: normal; }
+#ad-analysis-page :is(th, td) { width: auto; }
+#ad-analysis-page th { background: #eff5fa; color: #46617f; font-size: 14px; }
+#ad-analysis-page .aa-summary th:nth-child(3), #ad-analysis-page .aa-summary th:nth-child(4) { width: 21%; }
+#ad-analysis-page td { background: white; }
+#ad-analysis-page tbody tr:hover td { background: #f5faff; }
+#ad-analysis-page small { display: block; color: #74869e; font-size: 12px; font-weight: 400; }
+#ad-analysis-page small.aa-up { color: #087c5d; }
+#ad-analysis-page small.aa-down { color: #cc3546; }
+#ad-analysis-page .aa-summary tr:last-child td { background: #f1f8fa; color: #125d73; font-weight: 750; }
+.aa-bar { display: inline-block; vertical-align: middle; width: 48%; margin-right: 10px; height: 8px; background: #e6edf5; border-radius: 5px; }
+.aa-bar i { display: block; height: 100%; background: #93afcf; border-radius: inherit; }
+td:nth-child(4) .aa-bar i { background: #168298; }
+#ad-analysis-page .aa-detail { min-width: 1100px; }
+#ad-analysis-page .aa-detail thead tr:first-child th:first-child { width: 14%; }
+#ad-analysis-page .aa-detail thead tr:first-child th:nth-child(2) { width: 11%; }
+#ad-analysis-page .aa-detail thead tr:first-child th:last-child { width: 27%; }
+#ad-analysis-page .aa-detail td:last-child { text-align: left; line-height: 1.55; font-size: 14px; font-weight: 500; padding: 9px 16px; }
+#ad-analysis-page .aa-detail td:nth-child(odd), #ad-analysis-page th[colspan] { border-left: 1px solid #e3ecf3; }
+#ad-analysis-page .aa-detail td.aa-best { color: #087c5d; background: #eaf8f2; font-weight: 800; }
+@media(max-width: 1200px) {
+  #ad-analysis-page td:first-child, #ad-analysis-page th[rowspan]:first-child { position: sticky; left: 0; }
+  #ad-analysis-page .filters-strip.meta-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
