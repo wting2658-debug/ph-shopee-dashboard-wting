@@ -99,6 +99,39 @@
 #library .review-controls input,#library .review-controls select{height:34px;font-size:12px}
 #library .review-count{padding:0 13px;margin:6px 0 9px;font-size:11px;line-height:1.5}
 #product-overview .pager,#library .pager{padding:10px 12px;gap:8px}
+.topic-head{font-size:16px}
+.topic-head span,.evidence .topic-stat,.quote small{font-size:13px}
+.quote p,.action{font-size:16px;line-height:1.55}
+.evidence>.muted{font-size:14px}
+.quote .text-link,.topic-to-library{font-size:14px}
+.optimization-table{min-width:1480px}
+.optimization-table th{font-size:14px}
+.optimization-table th:nth-child(3){width:380px}
+.optimization-table td{font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.optimization-table .muted{font-size:15px;line-height:1.5}
+.optimization-table .draft-en{line-height:1.5}
+.optimization-table .keyword,.optimization-table .evidence-label{font-size:14px}
+.optimization-table .plan-evidence-line small,.optimization-table .core-keywords small{font-size:12px}
+.optimization-table .priority,.optimization-table .tag{font-size:11px}
+.change-head h3{font-size:17px}
+.change-card p{font-size:16px;line-height:1.5}
+.change-foot{font-size:13px}
+.change-foot .text-link,.change-foot .evidence-label{font-size:13px}
+.change-rank,.change-card .priority{font-size:11px}
+.products-table td:first-child button{font-size:16px}
+.products-table td:first-child small{font-size:12px}
+.products-table td:nth-child(n+2):nth-child(-n+5){font-size:16px}
+.products-table td:nth-child(n+2):nth-child(-n+5)::before{font-size:12px}
+.products-table .tag,.reviews-table .tag{font-size:12px}
+.reviews-table td{font-size:16px}
+.reviews-table tr{grid-template-columns:125px minmax(0,1fr);align-content:start}
+.reviews-table small{font-size:12px}
+.reviews-table .review-text{font-size:16px;line-height:1.5}
+.reviews-table td:nth-child(3)>.text-link{font-size:14px}
+.reviews-table td:nth-child(4)>.text-link{font-size:12px}
+#library .review-controls input,#library .review-controls select{font-size:14px;height:36px}
+#library .review-count{font-size:12px}
+dialog blockquote{font-size:16px;line-height:1.6}
 @media(max-width:850px){.products-table tbody,.reviews-table tbody{grid-template-columns:1fr}}
 @media(max-width:1100px){.change-cards{grid-template-columns:1fr}}
 @media(min-width:1600px){.summary-row{grid-template-columns:minmax(0,2.4fr) minmax(340px,1fr)}.summary-row .metric strong{font-size:29px}}
