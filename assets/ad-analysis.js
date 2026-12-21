@@ -26,12 +26,18 @@
   }
 
   function summarize(records) {
-    const totals = {cost: 0, value: 0, clickValue: 0, orders: 0, count: records.length};
+    const totals = {cost: 0, value: 0, clickValue: 0, orders: 0, count: records.length,
+      purchases: 0, carts: 0, impressions: 0, clicks: 0, views: 0};
     for (const record of records) {
       totals.cost += record[8];
       totals.value += record[9];
       totals.clickValue += record[10];
       totals.orders += record[11];
+      totals.purchases += record[12];
+      totals.carts += record[13];
+      totals.impressions += record[14];
+      totals.clicks += record[15];
+      totals.views += record[16];
     }
     totals.base = totals.cost ? totals.value / totals.cost : null;
     totals.click = totals.cost ? totals.clickValue / totals.cost : null;
@@ -57,8 +63,19 @@
 
   function setup() {
     root.innerHTML = `<section class="filters-strip meta-filters"></section>
+      <section class="panel aa-delivery" aria-labelledby="aa-delivery-title">
+        <div class="aa-heading"><div><h2 id="aa-delivery-title">产品投放分析</h2>
+          <div class="panel-subtitle">按产品广告 GMV 降序 · 金额为美元 · 花费占比为该类型占本产品所选类型总花费的比例</div></div>
+          <details><summary>查看计算口径</summary>
+            <p>合创收割：合创广告的销量目标。合创种草：合创广告的流量、知名度及流量BUG目标。不含混合目录。</p>
+            <p>广告 GMV、订单和加购取默认归因。两种 ROAS 分别用对应购物转化价值除以花费。</p>
+            <p>CPM = 花费 × 1,000 ÷ 曝光；CTR = 链接点击量 ÷ 曝光；CVR = 订单 ÷ 链接点击量；CPA = 花费 ÷ 订单。</p>
+          </details>
+        </div>
+        <div class="aa-performance"></div>
+      </section>
       <section class="aa-attribution" aria-labelledby="aa-title">
-        <div class="aa-heading"><div><h2 id="aa-title">广告归因分析</h2>
+        <div class="panel aa-heading"><div><h2 id="aa-title">广告归因分析</h2>
           <div class="panel-subtitle">Meta_Raw_Data · 数据范围 ${escape(rows[0][0])} 至 ${escape(rows.at(-1)[0])} · 金额为美元</div></div>
           <div class="aa-toggle"><button aria-pressed="true">销量目标</button><button aria-pressed="false">全部目标</button></div>
         </div>
@@ -172,12 +189,78 @@
       <tr>${names.map(() => '<th>默认</th><th>7 天点击</th>').join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></section>`;
   }
 
+  const deliveryTypes = ['图片', '视频', '合创收割', '合创种草'];
+  const percent = value => `${(value * 100).toFixed(2)}%`;
+  const integer = value => value.toLocaleString('en-US');
+  const deliveryColumns = [
+    ['广告 GMV', 'value', money], ['花费', 'cost', money], ['花费占比', 'share', percent],
+    ['订单', 'purchases', integer], ['加购', 'carts', integer], ['默认 ROAS', 'base', ratio],
+    ['7 天点击 ROAS', 'click', ratio], ['曝光', 'impressions', integer], ['点击量', 'clicks', integer],
+    ['落地页浏览量', 'views', integer], ['CPM', 'cpm', money], ['CTR', 'ctr', percent],
+    ['CVR', 'cvr', percent], ['CPA', 'cpa', money],
+  ];
+
+  function deliveryType(row) {
+    if (row[5] === '图片广告') return '图片';
+    if (row[5] === '视频广告') return '视频';
+    if (row[5] !== '合创广告') return null;
+    if (row[6] === '销量') return '合创收割';
+    return ['流量', '知名度', '流量BUG'].includes(row[6]) ? '合创种草' : null;
+  }
+
+  function deliveryMetrics(records, totalCost) {
+    const totals = summarize(records);
+    const {cost, impressions, clicks, purchases} = totals;
+    return {...totals, share: totalCost ? cost / totalCost : null,
+      cpm: impressions ? cost * 1000 / impressions : null,
+      ctr: impressions ? clicks / impressions : null,
+      cvr: clicks ? purchases / clicks : null,
+      cpa: purchases ? cost / purchases : null};
+  }
+
+  function renderDelivery(current, previous) {
+    const target = root.querySelector('.aa-performance');
+    const groups = group(current.filter(deliveryType), 3);
+    const prior = group(previous.filter(deliveryType), 3);
+    if (!groups.size) {
+      target.textContent = '当前筛选下暂无图片、视频或合创投放记录。本模块不含混合目录。';
+      return;
+    }
+    const products = [...groups].map(([name, records]) => ({name, records, total: summarize(records)}))
+      .sort((left, right) => right.total.value - left.total.value);
+    const types = deliveryTypes.filter(type => selected[4].has(type.startsWith('合创') ? '合创广告' : `${type}广告`));
+    const body = products.map(({name, records, total}) => {
+      const earlier = prior.get(name) || [];
+      const oldCost = summarize(earlier).cost;
+      const lines = types.map((type, index) => {
+        const matches = row => deliveryType(row) === type;
+        const now = deliveryMetrics(records.filter(matches), total.cost);
+        const before = deliveryMetrics(earlier.filter(matches), oldCost);
+        const cells = deliveryColumns.map(([, key, format]) => {
+          const value = now.count ? now[key] : null;
+          return `<td>${value == null ? '—' : format(value)}${amountChange(value, before.count ? before[key] : null)}</td>`;
+        }).join('');
+        const product = index === 0 ? `<th scope="rowgroup" rowspan="${types.length}">${escape(name)}</th>` : '';
+        return `<tr>${product}<th scope="row">${type}</th>${cells}</tr>`;
+      });
+      return `<tbody>${lines.join('')}</tbody>`;
+    });
+    const headers = deliveryColumns.map(([label]) => `<th>${label}</th>`).join('');
+    const note = !prior.size ? '对比期暂无匹配数据' : '小字为本期相对对比期的变化，涨绿跌红';
+    target.innerHTML = `<p>对比期：${period.compareStart} 至 ${period.compareEnd} · ${note} · 无数据或无法计算时显示 —</p>
+      <div class="aa-scroll"><table aria-label="分产品广告投放表现"><thead><tr><th>产品名称</th><th>广告类型</th>${headers}</tr></thead>${body.join('')}</table></div>`;
+  }
+
   function draw() {
     const {start, end, compareStart, compareEnd} = period;
     const sales = root.querySelector('.aa-toggle button').getAttribute('aria-pressed') === 'true';
-    const matches = rows.filter(row => (!sales || row[6] === '销量') && selected.every((set, index) => set.has(row[index + 1])));
-    const current = matches.filter(row => row[0] >= start && row[0] <= end);
-    const previous = matches.filter(row => row[0] >= compareStart && row[0] <= compareEnd);
+    const matches = rows.filter(row => selected.every((set, index) => set.has(row[index + 1])));
+    const queryRows = matches.filter(row => row[0] >= start && row[0] <= end);
+    const comparisonRows = matches.filter(row => row[0] >= compareStart && row[0] <= compareEnd);
+    renderDelivery(queryRows, comparisonRows);
+    const goalMatches = row => !sales || row[6] === '销量';
+    const current = queryRows.filter(goalMatches);
+    const previous = comparisonRows.filter(goalMatches);
     const summary = root.querySelector('.aa-summary');
     const details = root.querySelector('.aa-details');
     details.innerHTML = '';
@@ -210,7 +293,7 @@
       const response = await fetch('assets/ad-analysis.json', {cache: 'no-cache'});
       if (!response.ok) throw Error(response.status);
       const data = await response.json();
-      if (!Array.isArray(data) || !data.length) throw Error('Empty snapshot');
+      if (!Array.isArray(data) || !data.length || data.some(row => row.length < 17)) throw Error('Invalid ad snapshot');
       rows = data;
       setup();
       draw();
