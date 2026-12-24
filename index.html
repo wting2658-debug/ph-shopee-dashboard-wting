@@ -1247,7 +1247,10 @@
 #shipment-page .shipment-spu-options button { width:100%; padding:7px 6px; border:0; border-radius:4px; background:#fff; color:#263a53; text-align:left; font:inherit; font-weight:500; overflow-wrap:anywhere; cursor:pointer; }
 #shipment-page .shipment-spu-options button:is(:hover,[aria-pressed="true"]) { background:#eaf2f7; }
 #shipment-page .shipment-spu-option-empty { padding:7px 6px; font-weight:400; }
-#shipment-page .shipment-spu-table-wrap { margin-top:12px; overflow:auto; max-height:720px; border:1px solid #d9e4ed; border-radius:10px; background:#fff; }
+#shipment-page .shipment-spu-table-frame { margin-top:12px; border:1px solid #d9e4ed; border-radius:10px; overflow:hidden; background:#fff; }
+#shipment-page .shipment-spu-table-wrap { overflow:auto; max-height:720px; }
+#shipment-page .shipment-spu-footer { background:#edf5f8; border-top:2px solid #c8dce6; }
+#shipment-page .shipment-spu-footer-scroll { overflow:hidden; max-width:100%; }
 #shipment-page .shipment-spu-table { width:100%; border-collapse:separate; border-spacing:0; table-layout:fixed; font-variant-numeric:tabular-nums; }
 #shipment-page .shipment-spu-table th, #shipment-page .shipment-spu-table td { padding:8px 10px; height:48px; border-left:0; border-bottom:1px solid #e4edf2; text-align:center; vertical-align:middle; white-space:nowrap; }
 #shipment-page .shipment-spu-table .shipment-spu-product { position:sticky; left:0; z-index:1; background:#fff; white-space:normal; }
@@ -1257,6 +1260,7 @@
 #shipment-page .shipment-spu-table thead :is(.shipment-spu-product,.shipment-spu-channel,.shipment-spu-summary) { z-index:5; background:#eaf2f7; }
 #shipment-page .shipment-spu-table tbody + tbody .shipment-spu-group-start > * { border-top:2px solid #c8dce6; }
 #shipment-page .shipment-spu-table tbody:hover td { background:#f6fbfd; }
+#shipment-page .shipment-spu-table .shipment-spu-totals :is(th,td) { background:#edf5f8; }
 #shipment-page .shipment-spu-table .shipment-spu-label-total { color:#14667a; }
 #shipment-page .shipment-spu-value { display:block; font-weight:800; color:#304b63; line-height:1.15; }
 #shipment-page .shipment-spu-delta { display:block; margin-top:4px; font-size:11px; line-height:1; font-weight:700; }
@@ -2130,7 +2134,12 @@ body.competitor-mode { height:100vh; height:100dvh; overflow:hidden; }
             </div>
           </div>
         </div>
-        <div class="shipment-spu-table-wrap" tabindex="0" role="region" aria-label="单品日销走势明细"><table class="shipment-spu-table" id="shipment-spu-table" aria-label="SPU 按渠道每日出货"></table></div>
+        <div class="shipment-spu-table-frame">
+          <div class="shipment-spu-table-wrap" id="shipment-spu-detail-scroll" tabindex="0" role="region" aria-label="单品日销走势明细"><table class="shipment-spu-table" id="shipment-spu-table" aria-label="SPU 按渠道每日出货"></table></div>
+          <div class="shipment-spu-footer" id="shipment-spu-footer" hidden>
+            <div id="shipment-spu-footer-scroll" class="shipment-spu-footer-scroll"><table class="shipment-spu-table" id="shipment-spu-footer-table" aria-label="当前筛选的出货汇总"></table></div>
+          </div>
+        </div>
       </section>
       <section class="panel" style="margin-top:18px;">
         <div class="panel-head"><div><h2 class="panel-title">DMS · 品类出货量</h2><div class="panel-subtitle">按顶部查询日期和对比日期计算出货量及环比。点击品类联动上方指标、日趋势和产品明细；底部月度趋势独立筛选。</div></div></div>
@@ -6978,6 +6987,17 @@ function collectShipmentSpuPeriod(index, period, dates, compareDates, coveredDat
   return {rows, dates, compareDates, currentKnown, compareKnown};
 }
 
+function sumShipmentSpuChannels(rows, readValues) {
+  let totals = null;
+  for (const row of rows) {
+    const values = readValues(row);
+    if (!values) continue;
+    totals ||= SHIPMENT_SPU_CHANNELS.map(() => 0);
+    values.forEach((quantity, channel) => { totals[channel] += quantity; });
+  }
+  return totals;
+}
+
 function shipmentSpuCell(current, previous, compareLabel, kind) {
   const number = current == null ? '—' : formatShipmentNumber(current);
   const delta = current == null || previous == null ? null : shipmentDelta(current,previous);
@@ -7041,12 +7061,13 @@ function renderShipmentSpuSection() {
   renderShipmentSpuChoices();
   const visible = selected ? [selected] : options;
   const displayDays = dates.map((date, index) => ({date, index})).reverse();
-  const rowHtml = ({group,currentDays,compareDays,currentTotal,compareTotal}) => SHIPMENT_SPU_CHANNELS.map(([label,key],channel) => {
+  const rowHtml = ({group,currentDays,compareDays,currentTotal,compareTotal}, totalLabel) => SHIPMENT_SPU_CHANNELS.map(([label,key],channel) => {
     let product = '';
     if (channel === 0) {
-      const skuList = [...group.skus].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+      const skuList = group ? [...group.skus].sort((a,b)=>a.localeCompare(b,'en',{numeric:true})) : [];
       const skuHtml = skuList.map(sku => `<span>${shipmentEscape(sku)}</span>`).join('');
-      product = `<th class="shipment-spu-product" scope="rowgroup" rowspan="${SHIPMENT_SPU_CHANNELS.length}"><strong>${shipmentEscape(group.name)}</strong><small>${skuList.length} SKU</small><small class="shipment-spu-skus">${skuHtml}</small></th>`;
+      const details = group ? `<small>${skuList.length} SKU</small><small class="shipment-spu-skus">${skuHtml}</small>` : '';
+      product = `<th class="shipment-spu-product" scope="rowgroup" rowspan="${SHIPMENT_SPU_CHANNELS.length}"><strong>${shipmentEscape(group ? group.name : totalLabel)}</strong>${details}</th>`;
     }
     const summary = shipmentSpuCell(currentTotal?.[channel],compareTotal?.[channel], '对比期汇总', 'summary');
     const days = displayDays.map(({index:i}) => shipmentSpuCell(currentDays[i]?.[channel],compareDays[i]?.[channel],compareDates[i], 'day')).join('');
@@ -7062,8 +7083,42 @@ function renderShipmentSpuSection() {
   const head = `<thead><tr><th scope="col" class="shipment-spu-product">产品名称</th><th scope="col" class="shipment-spu-channel">渠道</th><th scope="col" class="shipment-spu-summary">查询期汇总</th>${headers}</tr></thead>`;
   const empty = rows.length ? '没有找到匹配的品类或 SPU' : '所选期间暂无单品出货数据';
   const body = visible.length ? visible.map(row=>`<tbody>${rowHtml(row)}</tbody>`).join('') : `<tbody><tr><td class="shipment-spu-empty" colspan="${3+dates.length}">${empty}</td></tr></tbody>`;
+  let footer = '';
+  if (visible.length) {
+    const totals = {
+      currentDays: dates.map((_, index) => sumShipmentSpuChannels(visible, row => row.currentDays[index])),
+      compareDays: compareDates.map((_, index) => sumShipmentSpuChannels(visible, row => row.compareDays[index])),
+      currentTotal: sumShipmentSpuChannels(visible, row => row.currentTotal),
+      compareTotal: sumShipmentSpuChannels(visible, row => row.compareTotal),
+    };
+    const label = selected ? `${selected.group.name}汇总` : exactCategory ? `${exactCategory}汇总` : categoryQuery ? '当前筛选汇总' : '全部 SPU 汇总';
+    footer = `<tbody class="shipment-spu-totals">${rowHtml(totals, label)}</tbody>`;
+  }
   table.innerHTML = cols + head + body;
+  shipmentSpuFooterTable.innerHTML = footer ? cols + footer : '';
+  shipmentSpuFooter.hidden = !footer;
+  syncShipmentSpuFooter();
 }
+
+const shipmentSpuDetailScroll = document.getElementById('shipment-spu-detail-scroll');
+const shipmentSpuDetailTable = document.getElementById('shipment-spu-table');
+const shipmentSpuFooter = document.getElementById('shipment-spu-footer');
+const shipmentSpuFooterScroll = document.getElementById('shipment-spu-footer-scroll');
+const shipmentSpuFooterTable = document.getElementById('shipment-spu-footer-table');
+
+function syncShipmentSpuFooter() {
+  if (shipmentSpuFooter.hidden || !shipmentSpuDetailScroll.clientWidth) return;
+  shipmentSpuFooterScroll.style.width = shipmentSpuDetailScroll.clientWidth + 'px';
+  shipmentSpuFooterTable.style.width = shipmentSpuDetailTable.getBoundingClientRect().width + 'px';
+  shipmentSpuFooterScroll.scrollLeft = shipmentSpuDetailScroll.scrollLeft;
+}
+
+shipmentSpuDetailScroll.addEventListener('scroll', () => {
+  shipmentSpuFooterScroll.scrollLeft = shipmentSpuDetailScroll.scrollLeft;
+}, {passive:true});
+const shipmentSpuResizeObserver = new ResizeObserver(syncShipmentSpuFooter);
+shipmentSpuResizeObserver.observe(shipmentSpuDetailScroll);
+shipmentSpuResizeObserver.observe(shipmentSpuDetailTable);
 
 const shipmentSpuPicker = document.getElementById('shipment-spu-picker');
 const shipmentSpuTrigger = document.getElementById('shipment-spu-select');
