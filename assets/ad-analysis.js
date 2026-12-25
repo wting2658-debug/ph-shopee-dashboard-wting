@@ -65,7 +65,7 @@
     root.innerHTML = `<section class="filters-strip meta-filters"></section>
       <section class="panel aa-delivery" aria-labelledby="aa-delivery-title">
         <div class="aa-heading"><div><h2 id="aa-delivery-title">产品投放分析</h2>
-          <div class="panel-subtitle">按产品广告 GMV 降序 · 金额为美元 · 花费占比为该类型占本产品所选类型总花费的比例</div></div>
+          <div class="panel-subtitle">点击指标按本期数值排序 · 金额为美元 · 表头筛选仅隐藏行，不改变花费占比</div></div>
           <details><summary>查看计算口径</summary>
             <p>合创收割：合创广告的销量目标。合创种草：合创广告的流量、知名度及流量BUG目标。不含混合目录。</p>
             <p>广告 GMV、订单和加购取默认归因。两种 ROAS 分别用对应购物转化价值除以花费。</p>
@@ -218,6 +218,8 @@
       cpa: purchases ? cost / purchases : null};
   }
 
+  const deliveryView = {product: '', type: '', key: '', direction: -1};
+
   function renderDelivery(current, previous) {
     const target = root.querySelector('.aa-performance');
     const groups = group(current.filter(deliveryType), 3);
@@ -229,26 +231,77 @@
     const products = [...groups].map(([name, records]) => ({name, records, total: summarize(records)}))
       .sort((left, right) => right.total.value - left.total.value);
     const types = deliveryTypes.filter(type => selected[4].has(type.startsWith('合创') ? '合创广告' : `${type}广告`));
-    const body = products.map(({name, records, total}) => {
+    const entries = products.flatMap(({name, records, total}) => {
       const earlier = prior.get(name) || [];
       const oldCost = summarize(earlier).cost;
-      const lines = types.map((type, index) => {
+      return types.map(type => {
         const matches = row => deliveryType(row) === type;
         const now = deliveryMetrics(records.filter(matches), total.cost);
         const before = deliveryMetrics(earlier.filter(matches), oldCost);
+        return {name, type, now, before};
+      });
+    });
+    const note = !prior.size ? '对比期暂无匹配数据' : '小字为本期相对对比期的变化，涨绿跌红';
+    const headers = deliveryColumns.map(([label, key]) => `<th scope="col"><button type="button" data-metric="${key}">${label}</button></th>`).join('');
+    target.innerHTML = `<div class="aa-table-tools"><p>对比期：${period.compareStart} 至 ${period.compareEnd} · ${note}</p>
+      <button type="button" class="aa-reset">恢复默认分组</button></div>
+      <div class="aa-scroll"><table aria-label="分产品广告投放表现"><thead><tr>
+      <th scope="col"><select aria-label="筛选产品名称"><option value="">产品名称</option></select></th>
+      <th scope="col"><select aria-label="筛选广告类型"><option value="">广告类型</option></select></th>${headers}</tr></thead></table></div>`;
+    const table = target.querySelector('table');
+    const [productSelect, typeSelect] = table.querySelectorAll('select');
+    const buttons = table.querySelectorAll('button');
+    function bindFilter(select, field, options) {
+      options.forEach(option => select.add(new Option(option, option)));
+      if (!options.includes(deliveryView[field])) deliveryView[field] = '';
+      select.value = deliveryView[field];
+      select.onchange = () => {
+        deliveryView[field] = select.value;
+        updateTable();
+      };
+    }
+    bindFilter(productSelect, 'product', products.map(product => product.name));
+    bindFilter(typeSelect, 'type', types);
+    buttons.forEach(button => button.onclick = () => {
+      const key = button.dataset.metric;
+      deliveryView.direction = deliveryView.key === key ? -deliveryView.direction : -1;
+      deliveryView.key = key;
+      updateTable();
+    });
+    target.querySelector('.aa-reset').onclick = () => {
+      productSelect.value = typeSelect.value = '';
+      Object.assign(deliveryView, {product: '', type: '', key: '', direction: -1});
+      updateTable();
+      table.parentElement.scrollLeft = 0;
+    };
+    function updateTable() {
+      const {product, type, key, direction} = deliveryView;
+      const visible = entries.filter(entry => (!product || product === entry.name) && (!type || type === entry.type));
+      if (key) visible.sort((left, right) => {
+        const first = left.now.count ? left.now[key] : null;
+        const second = right.now.count ? right.now[key] : null;
+        if (first == null || second == null) return Number(first == null) - Number(second == null);
+        return direction * (first - second);
+      });
+      buttons.forEach(button => {
+        const active = key === button.dataset.metric;
+        button.parentElement.setAttribute('aria-sort', !active ? 'none' : direction === 1 ? 'ascending' : 'descending');
+      });
+      const span = key || type ? 1 : types.length;
+      const lines = visible.map(({name, type, now, before}, index) => {
         const cells = deliveryColumns.map(([, key, format]) => {
           const value = now.count ? now[key] : null;
           return `<td>${value == null ? '—' : format(value)}${amountChange(value, before.count ? before[key] : null)}</td>`;
         }).join('');
-        const product = index === 0 ? `<th scope="rowgroup" rowspan="${types.length}">${escape(name)}</th>` : '';
-        return `<tr>${product}<th scope="row">${type}</th>${cells}</tr>`;
+        const first = index % span === 0;
+        const label = first ? `<th scope="rowgroup" rowspan="${span}">${escape(name)}</th>` : '';
+        return `${first ? '<tbody>' : ''}<tr>${label}<th scope="row">${type}</th>${cells}</tr>${(index + 1) % span ? '' : '</tbody>'}`;
       });
-      return `<tbody>${lines.join('')}</tbody>`;
-    });
-    const headers = deliveryColumns.map(([label]) => `<th>${label}</th>`).join('');
-    const note = !prior.size ? '对比期暂无匹配数据' : '小字为本期相对对比期的变化，涨绿跌红';
-    target.innerHTML = `<p>对比期：${period.compareStart} 至 ${period.compareEnd} · ${note} · 无数据或无法计算时显示 —</p>
-      <div class="aa-scroll"><table aria-label="分产品广告投放表现"><thead><tr><th>产品名称</th><th>广告类型</th>${headers}</tr></thead>${body.join('')}</table></div>`;
+      Array.from(table.tBodies).forEach(body => body.remove());
+      table.insertAdjacentHTML('beforeend', lines.join(''));
+      table.parentElement.scrollTop = 0;
+    }
+    updateTable();
   }
 
   function draw() {

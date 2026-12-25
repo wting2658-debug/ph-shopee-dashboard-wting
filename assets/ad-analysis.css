@@ -9,6 +9,16 @@
 .aa-delivery summary { cursor: pointer; color: #15758c; font-size: 14px; font-weight: 600; }
 .aa-delivery details[open] { flex-basis: 100%; }
 .aa-performance { --product-width: 136px; --type-width: 90px; }
+.aa-table-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.aa-performance .aa-reset { background: #eff7fa; color: #146c81; border: 1px solid #d4e7ee; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+#ad-analysis-page .aa-performance thead { z-index: 5; }
+#ad-analysis-page .aa-performance thead th:nth-child(-n+2) { z-index: 4; }
+#ad-analysis-page .aa-performance tbody th { top: auto; z-index: 1; }
+.aa-performance thead :is(select, button) { width: 100%; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; padding: 4px 0; text-align: center; }
+.aa-performance thead button::after { content: '↕'; margin-left: 3px; color: #74869e; }
+.aa-performance [aria-sort=ascending] button::after { content: '↑'; color: inherit; }
+.aa-performance [aria-sort=descending] button::after { content: '↓'; color: inherit; }
+.aa-performance thead :is(button:hover, select:hover, [aria-sort]:not([aria-sort=none]) button) { color: #06768b; }
 #ad-analysis-page .aa-performance table { min-width: 1360px; }
 #ad-analysis-page .aa-performance thead :is(th:nth-child(3), th:nth-child(10), th:nth-child(12)) { width: 98px; }
 #ad-analysis-page .aa-performance :is(td, th) { padding-inline: 4px; }
@@ -22,7 +32,7 @@
 #ad-analysis-page .aa-performance tbody + tbody tr:first-child > * { border-top: 1px solid #dce5ed; }
 #ad-analysis-page .aa-performance thead th:nth-child(9) { width: 116px; }
 @media(max-width: 700px) {
-  .aa-performance { --product-width: 88px; --type-width: 74px; }
+  .aa-performance { --product-width: 92px; --type-width: 84px; }
   #ad-analysis-page .aa-delivery { padding: 12px; }
 }
 .aa-attribution .panel-title { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 19px; counter-increment: attribution-part; }
