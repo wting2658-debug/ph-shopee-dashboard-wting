@@ -5617,7 +5617,9 @@ def generate_report(
     ad_path = ad_csv or AD_CSV
     raw_path = raw_csv or RAW_CSV
     payload = build_payload(store_path, ad_path, raw_path)
-    OUTPUT_HTML.write_text(render_html(payload), encoding="utf-8")
+    from inject_price import current_data, inject_price
+    html = inject_price(render_html(payload), current_data(OUTPUT_HTML))
+    OUTPUT_HTML.write_text(html, encoding="utf-8")
     return {
         "output_html": str(OUTPUT_HTML),
         "generated_at": payload["generated_at"],

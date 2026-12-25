@@ -1,0 +1,376 @@
+<main class="dashboard-page" id="price-compare-page" hidden>
+  <div id="price-host"></div>
+  <template id="price-template"><style>*{box-sizing:border-box}
+:host{display:block;color:#20354e;font:14px/1.5 "Noto Sans SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+.tools,.heading,.range,.legend,.controls,.metric>div{display:flex;align-items:center;gap:12px}
+.tools,.heading{justify-content:space-between}
+.tools{margin:12px 2px;gap:6px}
+.tools button{height:30px;white-space:nowrap}
+article{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr);margin:0 0 24px}
+.group-title{display:flex;gap:10px;align-items:center;font-size:21px;letter-spacing:.3px}
+.group-title:before{content:"";width:5px;height:21px;background:#16748d;border-radius:4px}
+h2,h3{margin:0}
+h2{font-size:17px}
+h3{font-size:14px;font-weight:600;margin-bottom:10px;color:#53697b}
+small,.tools,p,.legend,.controls{font-size:13px;color:#607589}
+section,dialog{min-width:0;background:white;border:1px solid #dee7ee;border-radius:15px;padding:20px;box-shadow:0 3px 8px #1d445905}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(262px,1.9fr)) minmax(116px,.58fr) minmax(94px,.82fr) minmax(76px,.6fr) 1fr 1fr auto;align-items:end;gap:12px;padding:16px}
+label{font-size:12px;color:#53697b;font-weight:600;display:grid;gap:6px;min-width:0}
+button,select,input,.range{border:1px solid #d6e1e9;background:white;color:#243b50;font:500 13px "Segoe UI","Microsoft YaHei",sans-serif;height:35px;border-radius:7px;padding:0 8px;min-width:0}
+input,select{width:100%;outline-color:#228890}
+select,button{cursor:pointer}
+button{font-weight:600;padding:0 13px}
+button:hover{color:#077278;background:#edf7f6}
+.range{gap:3px;color:#81929f;padding:0 4px}
+.range input{border:0;background:none;padding:0 1px;height:31px;font-size:12px}
+#reset{background:#eaf5f5;border-color:#cde6e5;color:#09666a}
+.cards,.pair{display:grid;gap:14px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.cards section{padding:17px 15px}
+.metric>div{gap:6px;margin-top:7px;white-space:nowrap}
+.metric strong{font-size:clamp(15px,1.28vw,21px);line-height:1.45}
+.metric small{min-width:42px}
+.metric em{margin-left:auto;color:#6a8090;font-size:12px;font-style:normal}
+.metric .up,.green{color:#00816c}.metric .down,.red{color:#d14738}
+i{display:inline-block;border-radius:50%;width:9px;height:9px;margin-right:6px}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.four{grid-template-columns:repeat(4,1fr)}
+.four strong{margin-left:auto}
+.heading{margin-bottom:14px;flex-wrap:wrap}
+p{margin:0 0 10px}
+.empty{padding:64px 10px;text-align:center;color:#687f90}
+dialog{width:min(530px,92vw);padding:24px;color:inherit}
+dialog::backdrop{background:#0c283854}
+dialog button{float:right}
+dialog p{line-height:1.8;margin:12px 0}
+#tip{position:fixed;padding:9px 13px;pointer-events:none;background:#102e41f5;color:white;font-size:13px;white-space:pre-line;max-width:300px;max-height:80vh;overflow:hidden;border-radius:8px;overflow-wrap:anywhere;z-index:10}
+
+.scroll{overflow:auto;max-height:390px}
+.gap-detail{max-height:590px}
+.direction-panels{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}
+.direction-table{max-height:650px}
+.direction-table table{font-size:13px}
+.tall{max-height:64vh}
+table{width:100%;border-spacing:0;font-size:14px;line-height:1.45}
+th,td{text-align:right;white-space:nowrap;padding:12px 10px;border-bottom:1px solid #eaf0f3}
+th{position:sticky;top:0;background:#edf4f7;color:#37536b;font-size:13px;z-index:1}
+tr:hover td{background:#f2f9fa}
+:is(th,td):first-child{text-align:left;width:clamp(80px,7vw,118px)}
+:is(th,td):is(:nth-child(2),:nth-child(3)){text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:104px;max-width:230px}
+.code{font-size:13px;font-weight:600;color:#38607b}
+.candidates :is(th,td){font-size:13px;padding:11px 8px}
+.candidates :is(th,td):is(:nth-child(2),:nth-child(3)){min-width:120px}
+.spark{width:88px;display:block}
+.action{border-radius:5px;padding:4px 6px;color:#805421;background:#fff4df}
+.priority{color:#16766f;background:#def4ed}
+.controls{gap:5px}.controls input{width:70px}.controls select{width:auto}
+.bar{display:grid;grid-template-columns:clamp(64px,calc(7vw - 16px),102px) 21% 28% 1fr 85px;align-items:center;gap:16px;min-height:36px;padding:6px 12px;border-bottom:1px solid #edf2f6}
+.bar span{overflow-wrap:anywhere}
+.bar-head{font-size:13px;background:#edf4f7;color:#37536b;font-weight:600}
+.bar:not(.bar-head):hover{background:#f7fafb}
+.bar div{background:#f0f4f7;border-radius:5px}
+.bar b{display:block;height:10px;border-radius:5px}
+.bar strong{text-align:right}
+.by-channel :is(th,td):nth-child(n+4):nth-child(-n+6){background:#fff3eb}
+.by-channel th:nth-child(n+4):nth-child(-n+6){background:#ffdfca;color:#983f15}
+.by-channel :is(th,td):nth-child(n+7):nth-child(-n+9){background:#eaf8f7}
+.by-channel th:nth-child(n+7):nth-child(-n+9){background:#cbedeb;color:#095e64}
+.by-channel :is(th,td):last-child{font-weight:700}
+.by-channel tr:hover td{box-shadow:inset 0 0 0 100px #16344a0a}
+@media(max-width:900px){
+.bar{grid-template-columns:64px minmax(0,1fr) 76px;gap:4px 12px}
+.bar span:nth-child(3){grid-row:2;grid-column:1/-1}
+.bar div{grid-row:3;grid-column:1/-1}
+.bar strong{grid-column:3;grid-row:1}
+.bar-head span:nth-child(4){display:none}
+}
+@media(max-width:1320px){
+.cards section{padding:14px 10px}
+.metric>div{gap:3px}.metric em{font-size:11px}
+}
+@media(max-width:1190px){
+.filters{grid-template-columns:repeat(6,1fr)}
+.filters label:nth-child(-n+2){grid-column:span 3}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.four{grid-template-columns:repeat(2,1fr)}
+.metric>div{gap:12px}
+.metric strong{font-size:17px}
+}
+@media(max-width:920px){
+.pair{grid-template-columns:100%}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:660px){
+.filters{grid-template-columns:repeat(3,1fr)}
+.cards{gap:8px}
+.metric>div{flex-wrap:wrap;gap:2px}
+.metric em{width:100%;text-align:right}
+section{padding:14px 10px}
+}
+</style>
+<section class="filters">
+<label>查询日期<span class="range"><input type="date" id="start" aria-label="查询开始">至<input type="date" id="end" aria-label="查询结束"></span></label>
+<label>对比日期<span class="range"><input type="date" id="from" aria-label="对比开始">至<input type="date" id="to" aria-label="对比结束"></span></label>
+<label>活动<select id="promo"><option value="">全部</option><option>Dday</option><option>Midmonth</option><option>Payday</option><option>日常</option></select></label>
+<label>类目<select id="category"></select></label>
+<label>商品类型<select id="kind"><option value="">全部</option><option>单品</option><option>套装</option></select></label>
+<label>商品<select id="product"></select></label>
+<label>货号搜索<input id="query" type="search" placeholder="SKU / 品名"></label>
+<button id="reset">重置</button>
+</section>
+<div class="tools"><span id="summary"></span><button id="help">计算口径</button></div>
+<div id="content"></div>
+<dialog id="guide"><form method="dialog"><button>关闭</button></form><h2>计算口径</h2>
+<p>金额均为菲律宾比索（₱）。GMV 为商品实付金额，按件到手价为累计实付 ÷ 累计件数。已排除取消、退货、未支付记录及无法分摊的订单。</p>
+<p>虾皮按每行 AB 占订单 AB 合计的比例分配 AR、AL 和卖家券。平台补贴为 AE 加分摊的 AL，卖家优惠为 AD 加分摊的 AJ 和 AO。金币已计入实付。</p>
+<p>TT 使用 Q 列实付、N 列平台补贴、O 列卖家优惠，件数取 J。平台补贴率为平台补贴 ÷（实付 + 平台补贴）。</p>
+<p>同款为所选期间两边均有销量的完整货号。按渠道分别用同款总实付 ÷ 同款总件数。价差 = 虾皮 − TT，价差率以 TT 为基准，持平按分判断。独家表示所选期仅该渠道有销量。</p>
+<p>“TT 更便宜”和“TT 更贵”按查询期内虾皮与 TT 合计出单量降序排列。同一渠道同一订单内的同款 SKU 只算一单，单量相同则价差绝对值大的排在前面。</p>
+<p>Dday 为月份与日期相同的当天（如 2.2、11.11），Midmonth 为每月 15 日，Payday 为每月 30 日（2 月无）。其余日期归入日常。</p>
+<p>套装按组合货号或品名标识识别，未匹配的大类目保留为「待分类」。</p>
+<p>TT 候选按所选期内销量排序。近 7 / 30 天以查询结束日为截止，增长对比前 7 天；渠道占比按查询期件数计算，达人标记与渠道可重叠。</p></dialog>
+<div id="tip" hidden></div>
+<script id="snapshot" type="application/json">DATA</script>
+</template>
+</main>
+<script>
+  (() => {
+    const root=document.getElementById('price-host').attachShadow({mode:'open'})
+    root.append(document.getElementById('price-template').content)
+    'use strict'
+const el=id=>root.getElementById(id)
+const {days,products}=JSON.parse(el('snapshot').textContent)
+const labels=['同款价差','平台补贴','独家 SKU','TT 爆款借鉴']
+const channels=['虾皮','TT'], colors=['#f46b38','#087f86','#b6c4d4']
+const fmt=(value,digits=0)=>Number.isFinite(value)?value.toLocaleString('en-US',{minimumFractionDigits:digits,maximumFractionDigits:digits}):'—'
+const money=value=>Number.isFinite(value)?'₱'+fmt(value,2):'—'
+const percent=value=>Number.isFinite(value)?fmt(value*100,2)+'%':'—'
+const signed=(value,format)=> (value>0?'+':'')+format(value)
+const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const val=id=>el(id).value
+const latest=days.at(-1)
+const offset=(date,count)=>new Date(Date.parse(date)+count*86400000).toISOString().slice(0,10)
+const filters=['category','kind','product','promo','query']
+const dates=['start','end','from','to']
+const selectedDates={}
+const between=(start,end)=>days.filter(day=>day>=start && day<=end)
+const missing=(message='当前筛选下暂无数据')=>`<div class="empty">${message}</div>`
+let threshold=10, order='absolute'
+function options(id,values,all){
+  const old=val(id)
+  const unique=[...new Set(values)].sort((left,right)=>left.localeCompare(right,'zh'))
+  el(id).innerHTML=`<option value="">${all}</option>`+unique.map(name=>`<option>${escape(name)}</option>`).join('')
+  if(unique.includes(old))el(id).value=old
+}
+function byGroup(item){
+  return ['category','kind'].every(id=>!val(id)||val(id)===item[id])
+}
+function updateProducts(){
+  options('product',products.filter(byGroup).map(item=>item.name),'全部商品')
+}
+function reset(){
+  filters.forEach(id=>el(id).value='')
+  dates.forEach((id,index)=>{
+    Object.assign(el(id),{min:days[0],max:latest,value:[latest.slice(0,8)+'01',latest,offset(days[0],0),offset(days[0],Number(latest.slice(8))-1)][index]})
+    selectedDates[id]=val(id)
+  })
+  updateProducts()
+  render()
+}
+function sum(rows){
+  const values=Array(8).fill(0)
+  for(const row of rows)if(row)row.forEach((number,index)=>values[index]+=number)
+  return values
+}
+function metric(values){
+  const [qty,paid,subsidy,seller]=values
+  return {values,qty,paid,subsidy,seller,price:paid/qty,rate:subsidy/(paid+subsidy)}
+}
+function collect(items,period){
+  return items.map(item=>{
+    const shops=item.shops.map(shop=>metric(sum(period.map(day=>shop[day]))))
+    const gap=shops[0].price-shops[1].price
+    const orderCount=period.reduce((total,day)=>total+(item.orders[day]||0),0)
+    return {...item,shops,gap,orderCount,rate:shops[1].price?gap/shops[1].price:NaN}
+  }).filter(item=>item.shops.some(shop=>shop.qty))
+}
+const common=rows=>rows.filter(row=>row.shops.every(shop=>shop.qty))
+const combine=rows=>channels.map((name,index)=>metric(sum(rows.map(row=>row.shops[index].values))))
+function summary(rows){
+  return {both:combine(rows),match:common(rows)}
+}
+const dot=(label,index)=>`<i style="background:${colors[index]}"></i>${label}`
+const legend=()=>`<div class="legend">${channels.map((name,index)=>`<span>${dot(name,index)}</span>`).join('')}</div>`
+const panel=(title,body,right='',note='')=>`<section><div class="heading"><h2>${title}</h2>${right}</div>${note?`<p>${note}</p>`:''}${body}</section>`
+const pair=(left,right,cls='')=>`<div class="pair ${cls}">${left}${right}</div>`
+
+function table(head,rows,cls=''){
+  if(!rows.length)return missing()
+  return `<div class="scroll ${cls}"><table><thead><tr>${head.map(title=>`<th>${title}</th>`).join('')}</tr></thead><tbody>${rows.map(cells=>`<tr>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+}
+const identityHead=['类目','SKU 货号','品名']
+const categoryName=row=>escape(row.category||'待分类')
+const identity=row=>[categoryName(row),`<span class="code">${escape(row.code)}</span>`,escape(row.name)]
+const info=row=>escape(row.code+'\n'+row.name)
+
+function bars(rows){
+  const top=[...rows].sort((left,right)=>Math.abs(right.gap)-Math.abs(left.gap)).slice(0,15)
+  const peak=Math.abs(top[0]?.gap)||1
+  if(!top.length)return missing()
+  return '<div class="bar bar-head"><span>类目</span><span>SKU 货号</span><span>商品名</span><span>价差金额</span><strong>价差 · ₱</strong></div>'+
+    top.map(row=>`<div class="bar" data-tip="${info(row)}">
+      <span>${categoryName(row)}</span>
+      <span class="code">${escape(row.code)}</span>
+      <span>${escape(row.name)}</span>
+      <div><b style="width:${100*Math.abs(row.gap)/peak}%;background:${colors[Number(row.gap>0)]}"></b></div>
+      <strong>${signed(row.gap,number=>fmt(number,2))}</strong>
+    </div>`).join('')
+}
+function gaps(now){
+  const rank=row=>!Number.isFinite(row.rate)?-Infinity:order==='absolute'?Math.abs(row.rate):order==='desc'?row.rate:-row.rate
+  const rows=[...now.match].sort((left,right)=>rank(right)-rank(left))
+  const controls=`<div class="controls">标红阈值 <input id="threshold" aria-label="标红阈值" type="number" min="0" value="${threshold}">%　<select aria-label="价差排序" id="sort">${['价差率绝对值 ↓','价差率 ↓','价差率 ↑'].map((label,index)=>{
+    const value=['absolute','desc','asc'][index]
+    return `<option value="${value}" ${order===value?'selected':''}>${label}</option>`
+  }).join('')}</select></div>`
+  const detail=table([...identityHead,'虾皮到手价','TT 到手价','价差额','价差率','虾皮销量','TT 销量'],rows.map(row=>{
+    const amount=Math.abs(row.gap)<0.005?'0.00':
+      `<b class="${row.gap>0?'red':'green'}">${signed(row.gap,number=>fmt(number,2))}</b>`
+    const rate=signed(row.rate,percent)
+    const rateCell=Math.abs(row.rate)*100>threshold?`<b class="red">${rate}</b>`:rate
+    return [...identity(row),...row.shops.map(shop=>money(shop.price)),amount,rateCell,...row.shops.map(shop=>fmt(shop.qty))]
+  }),'gap-detail')
+  const directionTable=(title,list,kind)=>panel(
+    `${title} · ${list.length} 款`,
+    table([...identityHead,'虾皮到手价','TT 到手价','价差额','价差率'],list.map(row=>{
+      const amount=`<b class="${kind==='cheaper'?'red':'green'}">${signed(row.gap,number=>fmt(number,2))}</b>`
+      const [category,sku,name]=identity(row)
+      return [category,`<span data-tip="虾皮 + TT 合计出单量：${fmt(row.orderCount)} 单">${sku}</span>`,name,money(row.shops[0].price),money(row.shops[1].price),amount,signed(row.rate,percent)]
+    }),'direction-table'),
+    `<small>${kind==='cheaper'?'TT 到手价低于虾皮':'TT 到手价高于虾皮'}</small>`
+  )
+  const byOrderVolume=(left,right)=>right.orderCount-left.orderCount||Math.abs(right.gap)-Math.abs(left.gap)||left.code.localeCompare(right.code)
+  const cheaper=rows.filter(row=>row.gap>0).sort(byOrderVolume)
+  const expensive=rows.filter(row=>row.gap<0).sort(byOrderVolume)
+  return panel(`同款价差明细 · ${rows.length} 款`,detail,controls,'价差 = 虾皮 − TT　·　正值表示 TT 更低，负值表示虾皮更低')+
+    pair(directionTable('TT 更便宜',cheaper,'cheaper'),directionTable('TT 更贵',expensive,'expensive'),'direction-panels')
+}
+
+function subsidy(rows){
+  const byAmount=row=>row.shops[0].subsidy+row.shops[1].subsidy
+  const records=[...rows].sort((left,right)=>byAmount(right)-byAmount(left)).slice(0,30)
+  const head=[...identityHead,...channels.flatMap(channel=>[
+    channel+'补贴额',channel+'单件补贴',channel+'补贴率'
+  ]),'合计补贴额']
+  const values=records.map(row=>[
+    ...identity(row),
+    ...row.shops.flatMap(shop=>[money(shop.subsidy),money(shop.subsidy/shop.qty),percent(shop.rate)]),
+    money(byAmount(row))
+  ])
+  return panel('平台补贴额 Top 30',table(head,values,'by-channel'),legend())
+}
+function exclusive(rows,now){
+  const ranks=channels.map((name,index)=>rows.filter(row=>!row.shops[1-index].qty).sort((left,right)=>right.shops[index].qty-left.shops[index].qty))
+  const totals=ranks.map((list,index)=>combine(list)[index])
+  const metrics=[['独家 SKU 数',index=>ranks[index].length],['独家销量',index=>fmt(totals[index].qty)],['销量占比',index=>percent(totals[index].qty/now.both[index].qty)],['GMV 占比',index=>percent(totals[index].paid/now.both[index].paid)]]
+  return `<div class="cards four">${metrics.map(([title,value])=>`<section class="metric"><h3>${title}</h3>${channels.map((name,index)=>`<div><small>${dot(name,index)}</small><strong>${value(index)}</strong></div>`).join('')}</section>`).join('')}</div>`+
+    pair(...ranks.map((list,index)=>panel(channels[index]+'独家排行',table([...identityHead,'销量','GMV · ₱','到手价'],list.map(row=>{
+      const shop=row.shops[index]
+      return [...identity(row),fmt(shop.qty),fmt(shop.paid),money(shop.price)]
+    }),'tall'),'<small>按销量排序</small>')))
+}
+
+function candidates(rows,period,active){
+  const end=val('end')
+  const recent=length=>between(offset(end,1-length),end)
+  const month=recent(30),week=recent(7),prior=recent(14).slice(0,-7)
+  const sorted=rows.filter(row=>row.shops[1].qty).sort((left,right)=>right.shops[1].qty-left.shops[1].qty)
+  const cells=sorted.map(row=>{
+    const shop=row.shops[1],history=products.find(item=>item.code===row.code).shops[1]
+    const volumes=dates=>dates.map(date=>history[date]?.[0]||0)
+    const total=dates=>volumes(dates.filter(active)).reduce((acc,value)=>acc+value,0)
+    const units=total(week),before=total(prior),volume=volumes(period)
+    const [live,video,card,creator]=shop.values.slice(4)
+    const action=creator>=shop.qty/2||live>=shop.qty/2?'小量测试':card>=shop.qty/2?'优先测试':'持续观察'
+    const peak=Math.max(1,...volume)
+    const points=volume.map((value,index)=>`${2+index*96/Math.max(1,period.length-1)},${28-25*value/peak}`).join(' ')
+    const spark=`<svg class="spark" viewBox="0 0 100 32" data-tip="${period.map((date,index)=>date.slice(5)+'  '+volume[index]+' 件').join('\n')}"><polyline points="${points}" stroke="#0b9091" fill="none" stroke-linejoin="round" stroke-width="2"/>${volume.length===1?'<circle cx="2" cy="3" r="2" fill="teal"/>':''}</svg>`
+    const change=prior.length<7||!prior.some(active)||!week.some(active)?'—':before?signed(units/before-1,percent):units?'新增':'—'
+    return [...identity(row),fmt(shop.qty),fmt(units),fmt(total(month)),change,volume.filter(Boolean).length,money(shop.price),...[live,video,card].map(count=>percent(count/shop.qty)),
+      `<span class="action ${action==='优先测试'?'priority':''}" data-tip="达人关联占比 ${percent(creator/shop.qty)}">${action}</span>`,spark]
+  })
+  return panel('TT 热销候选 · '+sorted.length+' 款',table([...identityHead,'区间销量','近7天','近30天','7天增长','动销天数','到手价','直播','视频','商品卡','建议动作','日销量'],cells,'tall candidates'),
+    '',`截至 ${end}　·　近 7 天覆盖 ${week.length} 天，近 30 天覆盖 ${month.length} 天　·　增长率对比前 7 天`)
+}
+
+function activityFor(date){
+  const [,month,day]=date.split('-')
+  if(month===day)return 'Dday'
+  if(day==='15')return 'Midmonth'
+  if(day==='30')return 'Payday'
+  return '日常'
+}
+function syncDates(first,last,activity){
+  const start=selectedDates[first],end=selectedDates[last]
+  const valid=start && end && start>=days[0] && end<=latest && start<=end
+  const matches=valid?between(start,end).filter(day=>!activity||activityFor(day)===activity):[]
+  const filtered=valid && activity
+  el(first).value=filtered?matches[0]||'':start
+  el(last).value=filtered?matches.at(-1)||'':end
+  const hint=filtered?(matches.length?matches.join('、'):'原区间内没有匹配日期'):''
+  el(first).title=el(last).title=hint
+  return valid?matches:null
+}
+function render(){
+  el('summary').textContent=''
+  el('tip').hidden=true
+  const activity=val('promo')
+  const period=syncDates('start','end',activity)
+  const previous=syncDates('from','to',activity)
+  if(!period||!previous){
+    el('content').innerHTML=missing('请在数据覆盖范围内选择有效的起止日期')
+    return
+  }
+  const active=day=>!activity||activityFor(day)===activity
+  const query=val('query').trim().toUpperCase()
+  const items=products.filter(item=>byGroup(item)&&(!val('product')||val('product')===item.name)&&
+    (item.code+' '+item.name).toUpperCase().includes(query))
+  const rows=collect(items,period)
+  const now=summary(rows)
+  const views=[()=>gaps(now),()=>subsidy(rows),()=>exclusive(rows,now),()=>candidates(rows,period,active)]
+  el('content').innerHTML=!period.length?missing('查询区间内没有匹配的活动日期，请调整日期或活动'):rows.length?views.map((view,index)=>
+    `<article aria-label="${labels[index]}"><h2 class="group-title">${labels[index]}</h2>${view()}</article>`
+  ).join(''):missing('当前条件下没有订单，请调整筛选')
+  el('summary').textContent=`查询期 ${period.length} 天　·　对比期 ${previous.length} 天　·　${rows.length} 个有销量的 SKU　·　${now.match.length} 个同款　·　金额单位：₱`
+  if(!previous.length)el('summary').textContent+='　·　对比区间内无匹配日期'
+}
+el('content').onchange=event=>{
+  if(event.target.id==='threshold')threshold=Math.max(0,+val('threshold'))
+  if(event.target.id==='sort')order=val('sort')
+  render()
+}
+el('help').onclick=()=>el('guide').showModal()
+options('category',products.map(item=>item.category),'全部类目')
+for(const id of [...dates,...filters]){
+  el(id).onchange=()=>{
+    if(dates.includes(id))selectedDates[id]=val(id)
+    if(['category','kind'].includes(id))updateProducts()
+    render()
+  }
+}
+el('query').oninput=render
+el('reset').onclick=reset
+const tip=el('tip')
+root.addEventListener('pointermove',event=>{
+  const anchor=event.target.closest('[data-tip]')
+  tip.hidden=!anchor
+  if(!anchor)return
+  tip.textContent=anchor.dataset.tip
+  tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-10,event.clientX+14))+'px'
+  tip.style.top=Math.max(6,Math.min(innerHeight-tip.offsetHeight-10,event.clientY+12))+'px'
+})
+root.host.addEventListener('pointerleave',()=>tip.hidden=true)
+window.addEventListener('scroll',()=>tip.hidden=true,{passive:true})
+reset()
+
+  })()
+</script>
