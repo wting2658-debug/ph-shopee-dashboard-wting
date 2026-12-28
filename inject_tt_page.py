@@ -1,5 +1,6 @@
 """Inject the TT dashboard page into the production dashboard."""
 import json
+import re
 from pathlib import Path
 
 
@@ -50,10 +51,11 @@ def inject_tt_page(html: str) -> str:
     fragment = fragment.replace("/*daily*/", data.replace("<", "\\u003c"))
     script = (ASSETS / "tt.js").read_text(encoding="utf-8")
     component = f'''{START}    <main class="dashboard-page" id="tt-page" hidden>\n      <div id="tt-host"></div>\n      <template id="tt-template">{fragment}</template>\n    </main>\n    <script>(()=>{{{script}\n}})()</script>\n{END}'''
-    anchor = '      <main class="dashboard-page" id="live-page" hidden>'
-    if html.count(anchor) != 1:
-        raise ValueError("Live page anchor missing")
-    html = html.replace(anchor, component + anchor, 1)
+    anchors = list(re.finditer(r"""[ \t]*<main\b[^>]*\sid\s*=\s*["']live-page["']""", html))
+    if len(anchors) != 1:
+        raise ValueError(f"Expected one live page, found {len(anchors)}")
+    position = anchors[0].start()
+    html = html[:position] + component + html[position:]
 
     visibility = "      document.getElementById('live-page').hidden = state.activePage !== 'live';"
     if html.count(visibility) != 1:
