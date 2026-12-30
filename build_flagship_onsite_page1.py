@@ -1995,7 +1995,7 @@ def render_html(payload: dict[str, Any]) -> str:
         <button class="dashboard-tab" type="button" data-dashboard-page="subsidy">渠道补贴&amp;趋势</button>
         <button class="dashboard-tab active" type="button" data-dashboard-page="store">店铺分析</button>
         <button class="dashboard-tab" type="button" data-dashboard-page="meta">站外投放</button>
-        <button class="dashboard-tab" type="button" data-dashboard-page="ad-analysis">广告分析</button>
+        <button class="dashboard-tab" type="button" data-dashboard-page="ad-analysis">站外分析</button>
         <button class="dashboard-tab" type="button" data-dashboard-page="onsite">站内投放</button>
         <button class="dashboard-tab" type="button" data-dashboard-page="shipment">出货分析</button>
       </div>
