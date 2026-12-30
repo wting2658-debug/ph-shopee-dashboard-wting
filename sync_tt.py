@@ -43,7 +43,9 @@ def parse_daily(source, rates):
     for row in reader:
         if not any(row.values()):
             continue
-        date = datetime.strptime(row["Date"].strip(), "%d/%m/%Y").date().isoformat()
+        raw_date = row["Date"].strip()
+        date_format = "%d/%m/%Y" if "/" in raw_date else "%Y-%m-%d"
+        date = datetime.strptime(raw_date, date_format).date().isoformat()
         if date in days:
             raise ValueError(f"TT 表格包含重复日期：{date}")
 
