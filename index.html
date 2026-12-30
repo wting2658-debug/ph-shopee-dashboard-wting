@@ -2463,8 +2463,8 @@ function ttRender(){
         ${ttDonut(sources)}
       </section>
     </div>
-    <section class="tt-section"><div class="tt-section-head"><h2>链接维度表现</h2><span class="tt-section-note">本期 · 按 Sales 排序</span></div>
-      ${ttLinkTable(start,end)}
+    <section class="tt-section"><div class="tt-section-head"><h2>链接维度表现</h2><span class="tt-section-note">本期 · 按 GMV 排序</span></div>
+      ${ttLinkTable(start,end,from,to)}
     </section>`
   ttEl('tt-content').querySelector('.tt-kpis').addEventListener('click',event=>{
     const button=event.target.closest('button[data-metric]')
@@ -2486,9 +2486,13 @@ function ttDailyTable(days){
     </tr>`).join('')}</tbody>
   </table></div>`
 }
-function ttLinkTable(start,end){
+function ttLinkTable(start,end,from,to){
   const dates=ttOrderDates.filter(date=>date>=start&&date<=end)
   if(!dates.length)return `<div class="tt-empty">查询期内暂无链接订单数据。订单数据源覆盖 ${ttOrderDates[0]} 至 ${ttOrderDates.at(-1)}。</div>`
+  const compareDates=from?ttOrderDates.filter(date=>date>=from&&date<=to):[]
+  const rangeDays=(first,last)=>1+(Date.parse(last)-Date.parse(first))/86400000
+  const requestedDays=rangeDays(start,end)
+  const canCompare=Boolean(from)&&dates.length===requestedDays&&compareDates.length===rangeDays(from,to)
   const rows=[]
   for(const link of ttLinks){
     const totals=[0,0,0,0,0]
@@ -2496,19 +2500,27 @@ function ttLinkTable(start,end){
       const day=link.days[date]
       if(day)day.forEach((value,index)=>{totals[index]+=value})
     }
-    if(totals[1])rows.push({link,totals})
+    if(totals[1]){
+      const previousGmv=canCompare?compareDates.reduce((sum,date)=>sum+(link.days[date]?.[0]??0),0):NaN
+      rows.push({link,totals,previousGmv})
+    }
   }
   rows.sort((left,right)=>right.totals[0]-left.totals[0]||left.link.id.localeCompare(right.link.id))
-  const requestedDays=1+(Date.parse(end)-Date.parse(start))/86400000
+  const totalGmv=rows.reduce((sum,{totals})=>sum+totals[0],0)
   const coverage=dates.length<requestedDays?`，查询期另有 ${requestedDays-dates.length} 天暂无订单数据`:''
-  const note=`<p class="tt-link-note">已匹配链接订单 · ${dates[0]} 至 ${dates.at(-1)}（${dates.length} 天${coverage}） · 渠道占比按 Sales 计算。链接级流量暂缺，曝光、访客、点击、点击率、转化率显示「—」。</p>`
+  const compareNote=canCompare?`对比期 ${from} 至 ${to}`:from?'订单日期覆盖不足，GMV 环比显示「—」':'未选择对比期'
+  const note=`<p class="tt-link-note">已匹配链接订单 · ${dates[0]} 至 ${dates.at(-1)}（${dates.length} 天${coverage}） · ${compareNote}。GMV 占比按本期已匹配链接的 GMV 合计计算。链接级流量暂缺，相关指标显示「—」。</p>`
   if(!rows.length)return `${note}<div class="tt-empty">查询期内暂无匹配到链接的订单</div>`
   return `${note}<div class="tt-table-wrap"><table class="tt-table tt-links">
-    <thead><tr><th>链接 / PID</th><th>Sales</th><th>订单量</th><th>曝光</th><th>访客</th><th>点击</th><th>点击率</th><th>转化率</th><th>客单价</th><th>直播占比</th><th>视频占比</th><th>商品卡占比</th></tr></thead>
-    <tbody>${rows.map(({link,totals:[sales,orders,live,video,card]})=>{
+    <thead><tr><th>产品名称 / PID</th><th>GMV</th><th title="本链接本期 GMV ÷ 已匹配链接本期 GMV 合计">GMV 占比</th><th title="(本期 GMV − 对比期 GMV) ÷ 对比期 GMV，对比期为零时显示「—」">GMV 环比</th><th>订单量</th><th>曝光</th><th>访客</th><th>点击</th><th>点击率</th><th>转化率</th><th>客单价</th><th>直播占比</th><th>视频占比</th><th>商品卡占比</th></tr></thead>
+    <tbody>${rows.map(({link,totals:[sales,orders,live,video,card],previousGmv})=>{
       const name=ttEsc(link.name||link.product||link.id)
-      const label=link.url?`<a href="${ttEsc(link.url)}" target="_blank" rel="noopener noreferrer">${name}</a>`:name
-      return `<tr><td>${label}<small>${link.id}</small></td><td>${ttMoney(sales)}</td><td>${ttFmt(orders)}</td>
+      const url=link.url||(/^\d+$/.test(link.id)?`https://shop.tiktok.com/view/product/${link.id}?region=PH&locale=en-GB`:'')
+      const label=url?`<a href="${ttEsc(url)}" target="_blank" rel="noopener noreferrer">${name}</a>`:name
+      const change=ttRatio(sales-previousGmv,previousGmv)
+      const tone=change>0?'tt-up':change<0?'tt-down':'tt-neutral'
+      return `<tr><td>${label}<small>${link.id}</small></td><td>${ttMoney(sales)}</td>
+        <td>${ttPct(ttRatio(sales,totalGmv))}</td><td class="${tone}" title="对比期 GMV ${ttMoney(previousGmv)}">${change>0?'+':''}${ttPct(change)}</td><td>${ttFmt(orders)}</td>
         <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>${ttMoney(ttRatio(sales,orders))}</td>
         <td>${ttPct(ttRatio(live,sales))}</td><td>${ttPct(ttRatio(video,sales))}</td><td>${ttPct(ttRatio(card,sales))}</td></tr>`
     }).join('')}</tbody>

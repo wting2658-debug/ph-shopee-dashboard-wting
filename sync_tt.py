@@ -95,15 +95,17 @@ def link_mapping():
     mapping, links, conflicts = {}, {}, set()
     for pid, sku, product, name, url in read(SHOP_BOOK, "A,B,E,F,M", sheet="链接匹配", range="A2:M"):
         pid, sku = pid.strip(), sku.strip()
-        if not pid.isdigit() or not sku.isdigit():
+        if not pid.isdigit():
             continue
         link = links.setdefault(pid, {"id": pid, "name": "", "product": "", "url": ""})
-        if name.strip():
+        if name.strip() and not link["name"]:
             link["name"] = name.strip()
-        if product.strip():
+        if product.strip() and not link["product"]:
             link["product"] = product.strip()
         if url.startswith("https://shop.tiktok.com/"):
             link["url"] = url
+        if not sku.isdigit():
+            continue
         if sku in mapping and mapping[sku] != pid:
             conflicts.add(sku)
         mapping[sku] = pid
