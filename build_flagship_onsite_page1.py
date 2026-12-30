@@ -1466,12 +1466,24 @@ def render_html(payload: dict[str, Any]) -> str:
     th:nth-child(n+13):nth-child(-n+17) { background: rgba(238, 77, 45, 0.07); }
 
     /* Store analysis tables include AOV before conversion. */
-    :is(#category-table, #product-table) :is(th, td):not(:first-child) { width: 5.2353%; }
+    :is(.category-scroll, .product-scroll).table-wrap { overflow-x: auto; }
+    :is(#category-table, #product-table) { min-width: 1510px; }
+    :is(#category-table, #product-table) :is(th, td):not(:first-child) { width: 4.45%; padding-inline: 3px; }
+    :is(#category-table, #product-table) .sort-header-label { white-space: normal; word-break: keep-all; }
+    :is(#category-table, #product-table) [data-sort-key="combinedFeeRatio"] .sort-header-label {
+      display: block; justify-self: end; max-width: 3.2em; word-break: break-all;
+    }
+    :is(#category-table, #product-table) .sort-header-content { gap: 0; }
+    :is(#category-table, #product-table) :is(th, td):is(:nth-child(5), :nth-child(11), :nth-child(17)) { font-weight: 800; }
     :is(#category-table, #product-table) :is(th, td):is(:nth-child(8), :nth-child(13)) { border-left: 0; }
-    :is(#category-table, #product-table) :is(th, td):is(:nth-child(9), :nth-child(14)) { border-left: 1px dashed #9eb1c7; }
-    :is(#category-table, #product-table) th:nth-child(8) { background: rgba(246, 249, 253, 0.98); }
-    :is(#category-table, #product-table) th:nth-child(n+9):nth-child(-n+13) { background: rgba(39, 135, 231, 0.07); }
-    :is(#category-table, #product-table) th:nth-child(n+14):nth-child(-n+18) { background: rgba(238, 77, 45, 0.07); }
+    :is(#category-table, #product-table) :is(th, td):is(:nth-child(10), :nth-child(16)) { border-left: 1px dashed #9eb1c7; }
+    :is(#category-table, #product-table) th:nth-child(-n+9) { background: rgba(246, 249, 253, 0.98); }
+    :is(#category-table, #product-table) th:nth-child(n+10):nth-child(-n+15) { background: rgba(39, 135, 231, 0.07); }
+    :is(#category-table, #product-table) th:nth-child(n+16) { background: rgba(238, 77, 45, 0.07); }
+    @media (min-width: 1101px) and (max-width: 1640px) {
+      .metric-group-grid .metric-card { padding-inline: 8px; }
+      .metric-group-grid .metric-value { font-size: clamp(16px, 1.38vw, 22px); }
+    }
 
     tbody tr:hover td { background: rgba(39, 135, 231, 0.035); }
 
@@ -2428,6 +2440,8 @@ def render_html(payload: dict[str, Any]) -> str:
       storeGMV: { label: '店铺 GMV', kind: 'currency' },
       orders: { label: '店铺订单数', kind: 'number' },
       storeAOV: { label: '店铺客单价', kind: 'currency' },
+      adFeeRatio: { label: '站内费比', kind: 'percent' },
+      metaFeeRatio: { label: '站外费比', kind: 'percent' },
       visitors: { label: '产品访客', kind: 'number' },
       clicks: { label: '产品点击', kind: 'number' },
       storeCTR: { label: '店铺 CTR', kind: 'percent' },
@@ -2648,9 +2662,13 @@ def render_html(payload: dict[str, Any]) -> str:
     }
 
     function finalizeAgg(agg) {
+      const totalSpend = agg.adSpend + agg.metaSpend;
       return {
         ...agg,
-        totalSpend: agg.adSpend + agg.metaSpend,
+        totalSpend,
+        combinedFeeRatio: totalSpend > 0 ? safeDivide(totalSpend, agg.gmv) : null,
+        adFeeRatio: agg.adSpend > 0 ? safeDivide(agg.adSpend, agg.gmv) : null,
+        metaFeeRatio: agg.metaSpend > 0 ? safeDivide(agg.metaSpend, agg.gmv) : null,
         averageOrderValue: safeDivide(agg.gmv, agg.orders),
         conversion: safeDivide(agg.orders, agg.clicks),
         clickRate: safeDivide(agg.clicks, agg.visitors),
@@ -2865,7 +2883,11 @@ def render_html(payload: dict[str, Any]) -> str:
         storeGMVCurrent: [],
         storeGMVCompare: [],
         storeAOVCurrent: [],
+        adFeeRatioCurrent: [],
+        metaFeeRatioCurrent: [],
         storeAOVCompare: [],
+        adFeeRatioCompare: [],
+        metaFeeRatioCompare: [],
         ordersCurrent: [],
         ordersCompare: [],
         visitorsCurrent: [],
@@ -2923,7 +2945,11 @@ def render_html(payload: dict[str, Any]) -> str:
         result.storeGMVCurrent.push(currentDate ? currentAgg.gmv : null);
         result.storeGMVCompare.push(compareDate ? compareAgg.gmv : null);
         result.storeAOVCurrent.push(currentDate ? currentAgg.averageOrderValue : null);
+        result.adFeeRatioCurrent.push(currentDate ? currentAgg.adFeeRatio : null);
+        result.metaFeeRatioCurrent.push(currentDate ? currentAgg.metaFeeRatio : null);
         result.storeAOVCompare.push(compareDate ? compareAgg.averageOrderValue : null);
+        result.adFeeRatioCompare.push(compareDate ? compareAgg.adFeeRatio : null);
+        result.metaFeeRatioCompare.push(compareDate ? compareAgg.metaFeeRatio : null);
         result.ordersCurrent.push(currentDate ? currentAgg.orders : null);
         result.ordersCompare.push(compareDate ? compareAgg.orders : null);
         result.visitorsCurrent.push(currentDate ? currentAgg.visitors : null);
@@ -2975,6 +3001,11 @@ def render_html(payload: dict[str, Any]) -> str:
       return result;
     }
 
+    function feeCard(key, current, compare) {
+      return { key, label: OVERVIEW_METRICS[key].label, value: formatPercent(current[key], 2),
+        current: current[key], compare: compare[key], dash: current[key] == null };
+    }
+
     function renderMetricCards(current, compare) {
       const groups = [
         {
@@ -2993,6 +3024,7 @@ def render_html(payload: dict[str, Any]) -> str:
           title: '站内广告',
           items: [
             { key: 'adSpend', label: '广告花费', value: formatCurrency(current.adSpend), current: current.adSpend, compare: compare.adSpend, dash: current.adSpend === 0 },
+            feeCard('adFeeRatio', current, compare),
             { key: 'adGMV', label: '广告 GMV', value: formatCurrency(current.adGMV), current: current.adGMV, compare: compare.adGMV, dash: current.adSpend === 0 },
             { key: 'adROI', label: 'ROAS', value: formatRatio(current.adROI), current: current.adROI, compare: compare.adROI, dash: current.adSpend === 0 },
             { key: 'adAOV', label: '客单价', value: formatCurrency(current.adAverageOrderValue), current: current.adAverageOrderValue, compare: compare.adAverageOrderValue, dash: current.adSpend === 0 },
@@ -3007,6 +3039,7 @@ def render_html(payload: dict[str, Any]) -> str:
           title: 'Meta 广告',
           items: [
             { key: 'metaSpend', label: '广告花费', value: formatCurrency(current.metaSpend), current: current.metaSpend, compare: compare.metaSpend, dash: current.metaSpend === 0 },
+            feeCard('metaFeeRatio', current, compare),
             { key: 'metaGMV', label: '广告 GMV', value: formatCurrency(current.metaGMV), current: current.metaGMV, compare: compare.metaGMV, dash: current.metaSpend === 0 },
             { key: 'metaROAS', label: 'ROAS', value: formatRatio(current.metaROAS), current: current.metaROAS, compare: compare.metaROAS, dash: current.metaSpend === 0 },
             { key: 'metaAOV', label: '客单价', value: formatCurrency(current.metaAverageOrderValue), current: current.metaAverageOrderValue, compare: compare.metaAverageOrderValue, dash: current.metaSpend === 0 },
@@ -3282,6 +3315,10 @@ def render_html(payload: dict[str, Any]) -> str:
       upsertChart('chart-meta-ctr', { ...gmvConfig('metaCTR'), options: sharedLineOptions('percent') });
     }
 
+    function feeCell(current, compare, key) {
+      return renderMetricCell(current[key], current[key], compare[key], value => formatPercent(value, 2), { forceDash: current[key] == null });
+    }
+
     function renderMetricCell(value, current, compare, formatter, opts = {}) {
       if (opts.forceDash || (opts.dashWhenZero && (!current || current === 0))) {
         return `<div class="cell-main">-</div><div class="cell-delta delta-flat">-</div>`;
@@ -3358,16 +3395,19 @@ def render_html(payload: dict[str, Any]) -> str:
             <td>${renderMetricCell(current.gmv, current.gmv, compare.gmv, formatCurrency)}</td>
             <td>${renderMetricCell(currentGmvShare, currentGmvShare, compareGmvShare, value => formatPercent(value))}</td>
             <td>${renderMetricCell(current.totalSpend, current.totalSpend, compare.totalSpend, formatCurrency, { dashWhenZero: true })}</td>
+            <td>${feeCell(current, compare, 'combinedFeeRatio')}</td>
             <td>${renderMetricCell(current.visitors, current.visitors, compare.visitors, formatNumber)}</td>
             <td>${renderMetricCell(current.clicks, current.clicks, compare.clicks, formatNumber)}</td>
             <td>${renderMetricCell(current.averageOrderValue, current.averageOrderValue, compare.averageOrderValue, formatCurrency, { forceDash: current.orders === 0 })}</td>
             <td>${renderMetricCell(current.conversion, current.conversion, compare.conversion, value => formatPercent(value))}</td>
             <td>${renderMetricCell(current.adSpend, current.adSpend, compare.adSpend, formatCurrency, { dashWhenZero: true })}</td>
+            <td>${feeCell(current, compare, 'adFeeRatio')}</td>
             <td>${renderMetricCell(current.impressions, current.impressions, compare.impressions, formatNumber, { forceDash: noAdSpend })}</td>
             <td>${renderMetricCell(current.adClicks, current.adClicks, compare.adClicks, formatNumber, { forceDash: noAdSpend })}</td>
             <td>${renderMetricCell(current.cpc, current.cpc, compare.cpc, value => formatNumber(value, 2), { forceDash: noAdSpend })}</td>
             <td>${renderMetricCell(current.adCVR, current.adCVR, compare.adCVR, value => formatPercent(value), { forceDash: noAdSpend })}</td>
             <td>${renderMetricCell(current.metaSpend, current.metaSpend, compare.metaSpend, formatCurrency, { dashWhenZero: true })}</td>
+            <td>${feeCell(current, compare, 'metaFeeRatio')}</td>
             <td>${renderMetricCell(current.metaImpressions, current.metaImpressions, compare.metaImpressions, formatNumber, { forceDash: noMetaSpend })}</td>
             <td>${renderMetricCell(current.metaClicks, current.metaClicks, compare.metaClicks, formatNumber, { forceDash: noMetaSpend })}</td>
             <td>${renderMetricCell(current.metaCTR, current.metaCTR, compare.metaCTR, value => formatPercent(value), { forceDash: noMetaSpend })}</td>
@@ -3401,16 +3441,19 @@ def render_html(payload: dict[str, Any]) -> str:
             ${sortableHeader('店铺 GMV', 'category', 'gmv')}
             ${sortableHeader('GMV 占比', 'category', 'gmvShare')}
             ${sortableHeader('总花费', 'category', 'totalSpend')}
+            ${sortableHeader('站内外费比', 'category', 'combinedFeeRatio')}
             ${sortableHeader('访客', 'category', 'visitors')}
             ${sortableHeader('点击', 'category', 'clicks')}
             ${sortableHeader('客单价', 'category', 'averageOrderValue')}
             ${sortableHeader('转化率', 'category', 'conversion')}
             ${sortableHeader('站内花费', 'category', 'adSpend')}
+            ${sortableHeader('站内费比', 'category', 'adFeeRatio')}
             ${sortableHeader('站内曝光', 'category', 'impressions')}
             ${sortableHeader('站内点击', 'category', 'adClicks')}
             ${sortableHeader('站内 CPC', 'category', 'cpc')}
             ${sortableHeader('站内 CVR', 'category', 'adCVR')}
             ${sortableHeader('Meta 花费', 'category', 'metaSpend')}
+            ${sortableHeader('站外费比', 'category', 'metaFeeRatio')}
             ${sortableHeader('Meta 曝光', 'category', 'metaImpressions')}
             ${sortableHeader('Meta 点击', 'category', 'metaClicks')}
             ${sortableHeader('Meta CTR', 'category', 'metaCTR')}
@@ -3424,22 +3467,25 @@ def render_html(payload: dict[str, Any]) -> str:
           <td>${renderMetricCell(row.current.gmv, row.current.gmv, row.compare.gmv, formatCurrency)}</td>
           <td>${renderMetricCell(row.gmvShare, row.gmvShare, row.compareGmvShare, value => formatPercent(value))}</td>
           <td>${renderMetricCell(row.current.totalSpend, row.current.totalSpend, row.compare.totalSpend, formatCurrency, { dashWhenZero: true })}</td>
+          <td>${feeCell(row.current, row.compare, 'combinedFeeRatio')}</td>
           <td>${renderMetricCell(row.current.visitors, row.current.visitors, row.compare.visitors, formatNumber)}</td>
           <td>${renderMetricCell(row.current.clicks, row.current.clicks, row.compare.clicks, formatNumber)}</td>
           <td>${renderMetricCell(row.current.averageOrderValue, row.current.averageOrderValue, row.compare.averageOrderValue, formatCurrency, { forceDash: row.current.orders === 0 })}</td>
           <td>${renderMetricCell(row.current.conversion, row.current.conversion, row.compare.conversion, value => formatPercent(value))}</td>
           <td>${renderMetricCell(row.current.adSpend, row.current.adSpend, row.compare.adSpend, formatCurrency, { dashWhenZero: true })}</td>
+          <td>${feeCell(row.current, row.compare, 'adFeeRatio')}</td>
           <td>${renderMetricCell(row.current.impressions, row.current.impressions, row.compare.impressions, formatNumber, { forceDash: row.current.adSpend === 0 })}</td>
           <td>${renderMetricCell(row.current.adClicks, row.current.adClicks, row.compare.adClicks, formatNumber, { forceDash: row.current.adSpend === 0 })}</td>
           <td>${renderMetricCell(row.current.cpc, row.current.cpc, row.compare.cpc, value => formatNumber(value, 2), { forceDash: row.current.adSpend === 0 })}</td>
           <td>${renderMetricCell(row.current.adCVR, row.current.adCVR, row.compare.adCVR, value => formatPercent(value), { forceDash: row.current.adSpend === 0 })}</td>
           <td>${renderMetricCell(row.current.metaSpend, row.current.metaSpend, row.compare.metaSpend, formatCurrency, { dashWhenZero: true })}</td>
+          <td>${feeCell(row.current, row.compare, 'metaFeeRatio')}</td>
           <td>${renderMetricCell(row.current.metaImpressions, row.current.metaImpressions, row.compare.metaImpressions, formatNumber, { forceDash: row.current.metaSpend === 0 })}</td>
           <td>${renderMetricCell(row.current.metaClicks, row.current.metaClicks, row.compare.metaClicks, formatNumber, { forceDash: row.current.metaSpend === 0 })}</td>
           <td>${renderMetricCell(row.current.metaCTR, row.current.metaCTR, row.compare.metaCTR, value => formatPercent(value), { forceDash: row.current.metaSpend === 0 })}</td>
           <td>${renderMetricCell(row.current.metaCPM, row.current.metaCPM, row.compare.metaCPM, value => formatNumber(value, 2), { forceDash: row.current.metaSpend === 0 })}</td>
         </tr>
-      `).join('')}</tbody>` : `<tbody><tr><td class="empty" colspan="18">当前筛选下暂无小品类数据。</td></tr></tbody>`;
+      `).join('')}</tbody>` : `<tbody><tr><td class="empty" colspan="21">当前筛选下暂无小品类数据。</td></tr></tbody>`;
       document.getElementById('category-table').innerHTML = header + body + renderSummaryFooter(currentTotals, compareTotals);
     }
 
@@ -3458,16 +3504,19 @@ def render_html(payload: dict[str, Any]) -> str:
             ${sortableHeader('店铺 GMV', 'product', 'gmv')}
             ${sortableHeader('GMV 占比', 'product', 'gmvShare')}
             ${sortableHeader('总花费', 'product', 'totalSpend')}
+            ${sortableHeader('站内外费比', 'product', 'combinedFeeRatio')}
             ${sortableHeader('访客', 'product', 'visitors')}
             ${sortableHeader('点击', 'product', 'clicks')}
             ${sortableHeader('客单价', 'product', 'averageOrderValue')}
             ${sortableHeader('转化率', 'product', 'conversion')}
             ${sortableHeader('站内花费', 'product', 'adSpend')}
+            ${sortableHeader('站内费比', 'product', 'adFeeRatio')}
             ${sortableHeader('站内曝光', 'product', 'impressions')}
             ${sortableHeader('站内点击', 'product', 'adClicks')}
             ${sortableHeader('站内 CPC', 'product', 'cpc')}
             ${sortableHeader('站内 CVR', 'product', 'adCVR')}
             ${sortableHeader('Meta 花费', 'product', 'metaSpend')}
+            ${sortableHeader('站外费比', 'product', 'metaFeeRatio')}
             ${sortableHeader('Meta 曝光', 'product', 'metaImpressions')}
             ${sortableHeader('Meta 点击', 'product', 'metaClicks')}
             ${sortableHeader('Meta CTR', 'product', 'metaCTR')}
@@ -3484,23 +3533,26 @@ def render_html(payload: dict[str, Any]) -> str:
             <td>${renderMetricCell(row.current.gmv, row.current.gmv, row.compare.gmv, formatCurrency)}</td>
             <td>${renderMetricCell(row.gmvShare, row.gmvShare, row.compareGmvShare, value => formatPercent(value))}</td>
             <td>${renderMetricCell(row.current.totalSpend, row.current.totalSpend, row.compare.totalSpend, formatCurrency, { dashWhenZero: true })}</td>
+            <td>${feeCell(row.current, row.compare, 'combinedFeeRatio')}</td>
             <td>${renderMetricCell(row.current.visitors, row.current.visitors, row.compare.visitors, formatNumber)}</td>
             <td>${renderMetricCell(row.current.clicks, row.current.clicks, row.compare.clicks, formatNumber)}</td>
             <td>${renderMetricCell(row.current.averageOrderValue, row.current.averageOrderValue, row.compare.averageOrderValue, formatCurrency, { forceDash: row.current.orders === 0 })}</td>
             <td>${renderMetricCell(row.current.conversion, row.current.conversion, row.compare.conversion, value => formatPercent(value))}</td>
             <td>${renderMetricCell(row.current.adSpend, row.current.adSpend, row.compare.adSpend, formatCurrency, { dashWhenZero: true })}</td>
+            <td>${feeCell(row.current, row.compare, 'adFeeRatio')}</td>
             <td>${renderMetricCell(row.current.impressions, row.current.impressions, row.compare.impressions, formatNumber, { forceDash: row.current.adSpend === 0 })}</td>
             <td>${renderMetricCell(row.current.adClicks, row.current.adClicks, row.compare.adClicks, formatNumber, { forceDash: row.current.adSpend === 0 })}</td>
             <td>${renderMetricCell(row.current.cpc, row.current.cpc, row.compare.cpc, value => formatNumber(value, 2), { forceDash: row.current.adSpend === 0 })}</td>
             <td>${renderMetricCell(row.current.adCVR, row.current.adCVR, row.compare.adCVR, value => formatPercent(value), { forceDash: row.current.adSpend === 0 })}</td>
             <td>${renderMetricCell(row.current.metaSpend, row.current.metaSpend, row.compare.metaSpend, formatCurrency, { dashWhenZero: true })}</td>
+            <td>${feeCell(row.current, row.compare, 'metaFeeRatio')}</td>
             <td>${renderMetricCell(row.current.metaImpressions, row.current.metaImpressions, row.compare.metaImpressions, formatNumber, { forceDash: row.current.metaSpend === 0 })}</td>
             <td>${renderMetricCell(row.current.metaClicks, row.current.metaClicks, row.compare.metaClicks, formatNumber, { forceDash: row.current.metaSpend === 0 })}</td>
             <td>${renderMetricCell(row.current.metaCTR, row.current.metaCTR, row.compare.metaCTR, value => formatPercent(value), { forceDash: row.current.metaSpend === 0 })}</td>
             <td>${renderMetricCell(row.current.metaCPM, row.current.metaCPM, row.compare.metaCPM, value => formatNumber(value, 2), { forceDash: row.current.metaSpend === 0 })}</td>
           </tr>
         `;
-      }).join('')}</tbody>` : `<tbody><tr><td class="empty" colspan="18">当前筛选下暂无产品数据。</td></tr></tbody>`;
+      }).join('')}</tbody>` : `<tbody><tr><td class="empty" colspan="21">当前筛选下暂无产品数据。</td></tr></tbody>`;
       document.getElementById('product-table').innerHTML = header + body + renderSummaryFooter(currentTotals, compareTotals);
     }
 
