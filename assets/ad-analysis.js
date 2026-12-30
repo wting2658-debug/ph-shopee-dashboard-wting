@@ -72,7 +72,7 @@
           <details><summary>查看计算口径</summary>
             <p>合创转化为销量目标的合创广告，其余合创广告归入合创种草。</p>
             <p>订单取默认归因购物次数；客单 = 默认购物转化价值 ÷ 订单；点击 ROAS 取 7 天点击归因。</p>
-            <p>到店成本 = 落地页浏览量 ÷ 花费（人民币），表示每元带来的浏览次数。</p>
+            <p>到店成本 = 花费（人民币）÷ 落地页浏览量，表示每次落地页浏览的平均花费。</p>
           </details>
         </div>
         <div class="aa-types aa-scroll"></div>
@@ -82,7 +82,7 @@
           <div class="panel-subtitle">浅黄底为同一产品最高的 7 天点击 ROAS · 点击指标排序 · 表头筛选仅隐藏行，不改变花费占比</div></div>
           <details><summary>查看计算口径</summary>
             <p>合创收割：合创广告的销量目标。合创种草：合创广告的流量、知名度及流量BUG目标。不含混合目录。</p>
-            <p>订单和加购取默认归因。到店成本 = 落地页浏览量 ÷ 花费（人民币）。两种 ROAS 分别用对应购物转化价值除以花费。</p>
+            <p>订单和加购取默认归因。到店成本 = 花费（人民币）÷ 落地页浏览量。两种 ROAS 分别用对应购物转化价值除以花费。</p>
             <p>CPM = 花费 × 1,000 ÷ 曝光；CTR = 链接点击量 ÷ 曝光；CVR = 订单 ÷ 链接点击量；CPA = 花费 ÷ 订单。</p>
           </details>
         </div>
@@ -211,7 +211,7 @@
     ['订单', 'purchases', integer], ['加购', 'carts', integer], ['默认 ROAS', 'base', ratio],
     ['7 天点击 ROAS', 'click', ratio], ['客单', 'ticket', money], ['曝光', 'impressions', integer], ['点击量', 'clicks', integer],
     ['落地页浏览量', 'views', integer], ['CPM', 'cpm', money], ['CTR', 'ctr', percent],
-    ['CVR', 'cvr', percent], ['CPA', 'cpa', money], ['到店成本', 'visitsPerYuan', ratio],
+    ['CVR', 'cvr', percent], ['CPA', 'cpa', money], ['到店成本', 'costPerView', money],
   ];
   const deliveryColumns = typeColumns.filter(([, key]) => key !== 'ticket');
 
@@ -228,7 +228,7 @@
     const {cost, impressions, clicks, purchases} = totals;
     return {...totals, share: totalCost ? cost / totalCost : null,
       ticket: purchases ? totals.value / purchases : null,
-      visitsPerYuan: cost ? totals.views / yuan(cost) : null,
+      costPerView: totals.views ? cost / totals.views : null,
       cpm: impressions ? cost * 1000 / impressions : null,
       cpc: clicks ? cost / clicks : null,
       ctr: impressions ? clicks / impressions : null,
@@ -266,7 +266,7 @@
     ['花费', 'cost', wholeYuan], ['广告 GMV', 'value', wholeYuan], ['订单', 'purchases', integer],
     ['ROAS', 'base', ratio], ['点击 ROAS', 'click', ratio], ['曝光', 'impressions', integer], ['点击', 'clicks', integer],
     ['落地页浏览量', 'views', integer], ['CPM', 'cpm', money], ['CTR', 'ctr', percent], ['CVR', 'cvr', percent],
-    ['CPC', 'cpc', money], ['CPA', 'cpa', money], ['到店成本', 'visitsPerYuan', ratio],
+    ['CPC', 'cpc', money], ['CPA', 'cpa', money], ['到店成本', 'costPerView', money],
   ];
 
   function renderOverview(current, previous, now, before) {
