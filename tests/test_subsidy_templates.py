@@ -56,7 +56,17 @@ class SubsidyTemplateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'bad'):
             self.parse([self.row(2026, '12/7', 'bad')])
         with self.assertRaisesRegex(ValueError, '#N/A'):
-            self.parse([self.row(2026, '12', '#N/A') + ['60%']], daily=False)
+            self.parse([self.row(2026, '11', '#N/A') + ['60%']], daily=False)
+
+    def test_new_year_monthly_placeholder_keeps_previous_month_and_valid_fields(self):
+        rows, warnings = self.parse([
+            self.row(2026, '12') + ['60%'],
+            self.row(2027, '1', '#N/A') + ['#DIV/0!'],
+        ], daily=False, as_of=date(2027, 1, 1))
+        self.assertEqual(rows[0]['total'], 100)
+        self.assertIsNone(rows[1]['total'])
+        self.assertEqual(rows[1]['tt_gmv'], 40)
+        self.assertEqual([item['field'] for item in warnings], ['total', 'shelf_share'])
 
     def test_future_unrecognized_bad_values_still_fail(self):
         with self.assertRaisesRegex(ValueError, 'bad'):

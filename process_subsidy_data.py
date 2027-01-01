@@ -192,7 +192,7 @@ def _sales_records(path: Path) -> list[dict]:
 def _trend_records(path: Path, *, daily: bool, as_of: date | None = None,
                    warnings: list[dict] | None = None) -> list[dict]:
     today = as_of or datetime.now(timezone(timedelta(hours=8))).date()
-    last_closed_period = (today - timedelta(days=1)).isoformat() if daily else today.strftime("%Y-%m")
+    current_period = today.isoformat() if daily else today.strftime("%Y-%m")
     header, rows = _read_csv(path)
     period_field = "date" if daily else "month"
     required = {
@@ -249,7 +249,7 @@ def _trend_records(path: Path, *, daily: bool, as_of: date | None = None,
         metrics = dict(METRIC_HEADERS)
         if not daily:
             metrics["shelf_share"] = ("货架占比",)
-        allow_placeholders = period > last_closed_period
+        allow_placeholders = period >= current_period
         for field in metrics:
             raw = _cell(row, columns[field], context)
             if allow_placeholders and raw in FORMULA_ERRORS:
@@ -387,7 +387,7 @@ def main() -> None:
     print(f"最新销售月：{data['coverage']['latest_sales_month']}；最新趋势月：{data['coverage']['latest_month']}")
     warnings = data['audit']['future_formula_errors']
     if warnings:
-        print(f"当日或未来占位公式错误留空：{len(warnings)} 个单元格；首个：{warnings[0]}")
+        print(f"本期或未来占位公式错误留空：{len(warnings)} 个单元格；首个：{warnings[0]}")
     latest_sales = [row for row in data["sales"] if row["month"] == data["coverage"]["latest_sales_month"]]
     print("最新销售记录：" + _json_literal({"sales": latest_sales}))
     print("最新月度记录：" + _json_literal(data["monthly"][-1]))
